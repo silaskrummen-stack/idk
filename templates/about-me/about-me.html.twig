@@ -368,6 +368,18 @@
                         <img src="/pictures/about-me/chatgpt.png" alt="" onerror="this.remove()">
                         <span>ChatGPT</span>
                     </button>
+                    <button type="button" class="tool-item about-ai__tab" role="tab" id="ai-tab-stable-diffusion" aria-controls="ai-panel-stable-diffusion" aria-selected="false" tabindex="-1">
+                        <img src="/pictures/about-me/stable-diffusion.png" alt="" onerror="this.remove()">
+                        <span>Stable Diffusion</span>
+                    </button>
+                    <button type="button" class="tool-item about-ai__tab" role="tab" id="ai-tab-chatterbox" aria-controls="ai-panel-chatterbox" aria-selected="false" tabindex="-1">
+                        <img src="/pictures/about-me/chatterbox.png" alt="" onerror="this.remove()">
+                        <span>Chatterbox</span>
+                    </button>
+                    <button type="button" class="tool-item about-ai__tab" role="tab" id="ai-tab-img-upscaler" aria-controls="ai-panel-img-upscaler" aria-selected="false" tabindex="-1">
+                        <img src="/pictures/about-me/img-upscaler.png" alt="" onerror="this.remove()">
+                        <span>Img.Upscaler</span>
+                    </button>
                 </div>
 
                 <div class="about-essay about-ai__panel" role="tabpanel" id="ai-panel-statement" aria-labelledby="ai-tab-statement" tabindex="0">
@@ -448,6 +460,51 @@
                         </p>
                         <p>
                             Da die Chatgpt Modelle auch oft lightweight Varianten wie Mini und Nano anbieten, sind sie außergewöhnlich geeignet für Chatbots da die Kosten klein und die Antwortzeiten schnell bleiben. Für Kontakt zu dritten bieten ChatGPT Modelle meiner Erfahrung nach auch relativ hohe emotionale Intelligenz, die zum Beispiel im Kundensupport wichtig ist.
+                        </p>
+                    </div>
+                    <button type="button" class="about-ai__toggle" aria-expanded="false" data-ai-toggle>Ganzen Text lesen</button>
+                </div>
+                <div class="about-essay about-ai__panel" role="tabpanel" id="ai-panel-stable-diffusion" aria-labelledby="ai-tab-stable-diffusion" tabindex="0" hidden>
+                    <p class="about-ai__verdict">Lokale Bildgenerierung für alles, was nicht in eine fremde Cloud gehört.</p>
+                    <div class="about-ai__more">
+                        <p>
+                            Stable Diffusion betreibe ich lokal auf meinem eigenen Rechner, in einem schlichten Docker-Container mit Zugriff auf die Grafikkarte. Der Grund ist vor allem Datenschutz: Ich nutze es für Bilder, die ich nicht bei einem Cloud-Anbieter hochladen möchte, in erster Linie private Fotos. Alles bleibt auf meiner Hardware, und niemand trainiert mit meinen Daten weiter.
+                        </p>
+                        <p>
+                            Dafür muss man deutlich mehr selbst in die Hand nehmen. Modell, Sampler, Anzahl der Schritte, Prompt-Gewichtung, Seed und Auflösung beeinflussen das Ergebnis alle spürbar, und bis ein Bild wirklich passt, sind oft einige Durchläufe nötig. Dabei habe ich viel darüber gelernt, wie diese Modelle intern arbeiten und warum kleine Änderungen manchmal große Auswirkungen haben.
+                        </p>
+                        <p>
+                            Ehrlicherweise liefern Claude oder ChatGPT bei gleicher Anfrage meist ein etwas besseres Bild, weil dort jemand die Einstellungen schon optimal abgestimmt hat. Für mich ist das ein fairer Tausch: etwas weniger Qualität und mehr Aufwand gegen die volle Kontrolle über meine Daten.
+                        </p>
+                    </div>
+                    <button type="button" class="about-ai__toggle" aria-expanded="false" data-ai-toggle>Ganzen Text lesen</button>
+                </div>
+                <div class="about-essay about-ai__panel" role="tabpanel" id="ai-panel-chatterbox" aria-labelledby="ai-tab-chatterbox" tabindex="0" hidden>
+                    <p class="about-ai__verdict">Lokale Sprachausgabe, die bei guter Einstellung kaum von einer echten Stimme zu unterscheiden ist.</p>
+                    <div class="about-ai__more">
+                        <p>
+                            In Chatterbox, ein Open-Source-Modell für Sprachsynthese, habe ich mich in den letzten Monaten eingearbeitet. Ausprobiert habe ich vor allem die verschiedenen Sprachen und das Klonen von Stimmen: Schon ein etwa 30 Sekunden langes Sprachbeispiel reicht, um damit längere Texte vorlesen zu lassen.
+                        </p>
+                        <p>
+                            Wie bei Stable Diffusion gibt es viel zu justieren, etwa wie ausdrucksstark oder ruhig gesprochen wird und wie eng sich das Modell an der Vorlage orientiert. Wer sich die Zeit nimmt, bekommt eine Stimme, die praktisch nicht von einer echten zu unterscheiden ist. In diesem Punkt ist das Ergebnis manchmal sogar besser als das, was ChatGPT oder Claude liefern, ganz abgesehen davon, dass diese Dienste Stimmen bestimmter Personen aus gutem Grund ungern nachbilden.
+                        </p>
+                        <p>
+                            Gerade deshalb nutze ich das Klonen nur mit meiner eigenen Stimme oder mit dem ausdrücklichen Einverständnis der Person. Im Alltag setze ich Chatterbox regelmäßig für Sprachaufnahmen ein, die ich sonst selbst einsprechen müsste, zum Beispiel Ansagen und kurze Voicelines für Projekte. Die Stimmen in Echtzeit zu erzeugen wäre theoretisch möglich, ist aber eine ganz andere Liga, was Hardware und Latenz angeht.
+                        </p>
+                    </div>
+                    <button type="button" class="about-ai__toggle" aria-expanded="false" data-ai-toggle>Ganzen Text lesen</button>
+                </div>
+                <div class="about-essay about-ai__panel" role="tabpanel" id="ai-panel-img-upscaler" aria-labelledby="ai-tab-img-upscaler" tabindex="0" hidden>
+                    <p class="about-ai__verdict">Schnelle Rettung für alte, unscharfe oder kaputt komprimierte Fotos.</p>
+                    <div class="about-ai__more">
+                        <p>
+                            Img.Upscaler nutze ich, um alte oder schlechte Fotos hochzuskalieren und wiederherzustellen. Im heutigen Internet ist fast jedes Bild ein JPEG, das so oft neu komprimiert wurde, dass Kanten ausfransen und feine Details in Blockartefakten verschwinden. Programme wie dieses rekonstruieren die fehlenden Details und liefern damit eine echte Erleichterung, etwa wenn von einem Bild nur noch eine kleine Vorschau existiert.
+                        </p>
+                        <p>
+                            Mir gefällt vor allem, dass es größtenteils kostenlos und relativ schnell ist. Bild hochladen, Faktor wählen und nach wenigen Sekunden ist das Ergebnis da, ganz ohne eigene Einrichtung.
+                        </p>
+                        <p>
+                            Weil es online läuft, gilt für mich dieselbe Grenze wie bei anderen Cloud-Diensten: Private Fotos bearbeite ich lieber lokal. Außerdem bleibt das Ergebnis eine Rekonstruktion. Die KI erfindet Details, die plausibel aussehen, aber nicht zwingend so im Original waren. Für Gesichter oder Dokumente schaue ich deshalb immer genau hin.
                         </p>
                     </div>
                     <button type="button" class="about-ai__toggle" aria-expanded="false" data-ai-toggle>Ganzen Text lesen</button>
