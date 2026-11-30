@@ -68,6 +68,7 @@
     <h1 class="game__name" id="gameName"></h1>
     <p class="game__desc" id="gameDesc"></p>
     <div class="lineup" id="gameLineup" hidden></div>
+    <div class="game-hc" id="gameHandicap" hidden></div>
     <div class="big-timer" id="gameTimer" hidden></div>
     <div class="minibar" id="gameScores"></div>
     <div class="setup-card" id="gameSetup" hidden>
@@ -191,6 +192,17 @@
         </div>
         {% endfor %}
     </div>
+</div>
+
+{# Handicap (Spiele mit ⚖️ Balance): ein Band wie bei einer CS:GO-Kistenöffnung – rauscht vorbei, rastet ein #}
+<div class="case-overlay" id="caseOverlay" hidden>
+    <p class="case-overlay__title" id="caseTitle"></p>
+    <p class="case-overlay__sub" id="caseSub"></p>
+    <div class="case" id="caseView">
+        <div class="case__strip" id="caseStrip"></div>
+        <div class="case__marker" id="caseMarker"></div>
+    </div>
+    <div class="case-result" id="caseResult"></div>
 </div>
 
 {# Gastauftritt: Figur lugt unten aus dem Rand (links / Mitte / rechts), mit Sprechblase #}

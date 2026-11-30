@@ -229,6 +229,7 @@ final class LanNightStore
     private static function normalize(array $s): array
     {
         $s = LanNightCameo::normalize(LanNightAwards::normalize(LanNightPrice::normalize(LanNightGuess::normalize(LanNightQuiz::normalize($s)))));
+        $s = LanNightHandicap::normalize($s);
         $s['pickOverride'] ??= null;
         $s['target'] ??= 40;   // Siegbedingung: wer zuerst so viele Punkte hat
         $s['slots'] ??= null;
@@ -240,6 +241,7 @@ final class LanNightStore
             $g['setup'] ??= '';       // Einrichtung für die Spielleitung (nur Admin, leer = keine)
             $g['playerSetup'] ??= ''; // Einrichtung für die Spieler (Bildschirm, leer = keine)
             $g['mode'] ??= 'normal';  // wie es gerade gespielt wird: normal / fast
+            $g['balance'] ??= false;  // ⚖️ Balance: Vielspieler bekommen ein Handicap (Karte „Handicaps“)
             // Ältere Spielstände: Segment am Namen erkennen ("Trivia Quiz" → Quiz, …)
             if (!array_key_exists('segment', $g)) {
                 $g['segment'] = self::segmentOf($g['name']);
@@ -274,6 +276,9 @@ final class LanNightStore
         }
         if (str_starts_with($action, 'awards.')) {
             return LanNightAwards::apply($s, $action, $in);
+        }
+        if (str_starts_with($action, 'handicap.')) {
+            return LanNightHandicap::apply($s, $action, $in, fn (array $s, array $in) => $this->game($s, $in));
         }
         if (str_starts_with($action, 'guess.')) {
             return self::pointsFromSegment(LanNightGuess::apply($s, $action, $in, $this->guessCounts($s)), 'guess');
@@ -349,6 +354,7 @@ final class LanNightStore
                     'result' => null,
                     'segment' => self::segmentOf($name),
                     'players' => $this->players($in['players'] ?? null),
+                    'balance' => !empty($in['balance']),
                 ];
                 break;
 
@@ -383,7 +389,7 @@ final class LanNightStore
                     if (isset($games[$key])) {
                         continue;
                     }
-                    $g = $old[$key] ?? ['id' => $this->id(), 'name' => $name, 'description' => '', 'fastRules' => '', 'setup' => '', 'playerSetup' => '', 'time' => '', 'status' => 'open', 'result' => null];
+                    $g = $old[$key] ?? ['id' => $this->id(), 'name' => $name, 'description' => '', 'fastRules' => '', 'setup' => '', 'playerSetup' => '', 'time' => '', 'status' => 'open', 'result' => null, 'balance' => false];
                     $g['points'] = $points;
                     $g['players'] = $players;
                     $g['segment'] = self::segmentOf($name);
@@ -423,6 +429,7 @@ final class LanNightStore
                 $s['games'][$i]['time'] = $this->time($in['time'] ?? '');
                 $s['games'][$i]['segment'] = self::segmentOf($s['games'][$i]['name']);
                 $s['games'][$i]['players'] = $this->players($in['players'] ?? null);
+                $s['games'][$i]['balance'] = !empty($in['balance']);
                 break;
 
             case 'game.delete':
@@ -627,6 +634,7 @@ final class LanNightStore
                 $s['pickOverride'] = null;
                 $s['slots'] = null;
                 $s['lineup'] = null;
+                $s['handicap']['spin'] = null;
                 $s['currentGame'] = null;
                 $s['screen'] = 'title';
                 foreach ($s['games'] as &$g) {

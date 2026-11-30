@@ -102,6 +102,13 @@
     $('gameLineup').hidden = !lu;
     setHTML($('gameLineup'), lu ? lu.teams.map((names, t) => `
       <div class="lineup__team" ${teamStyle(s.teams[t])}>${names.map((n) => `<span class="lineup__name">${esc(n)}</span>`).join('')}</div>`).join('') : '');
+    // Gezogenes Handicap für dieses Spiel (⚖️ Balance)
+    const hc = g && s.handicap?.spin?.gameId === g.id ? s.handicap.spin : null;
+    $('gameHandicap').hidden = !hc;
+    setHTML($('gameHandicap'), hc ? `
+      <span class="game-hc__icon">${esc(hc.result.icon)}</span>
+      <span class="game-hc__body"><span class="game-hc__label">⚖️ Handicap für alle ab ${hc.hours} Stunden</span>
+        <b class="game-hc__title">${esc(hc.result.title)}</b>${hc.result.text ? `<span class="game-hc__text">${esc(hc.result.text)}</span>` : ''}</span>` : '');
     setHTML($('gameScores'), minibar(s));
 
     // Spieler-Anleitung: blendet die Spielleitung mit einem Knopf ein und mit demselben wieder aus
@@ -181,6 +188,7 @@
       }
       return `<li class="${cls}" style="${style}" data-id="${esc(g.id)}">
         <span class="pick-tile__pts">${g.points}<small>P</small></span>
+        ${g.balance ? '<span class="pick-tile__bal" title="Balance: Vielspieler bekommen ein Handicap">⚖️</span>' : ''}
         <span class="pick-tile__name">${esc(g.name)}</span>
         ${state ? `<span class="pick-tile__state">${state}</span>` : mbLabel}
       </li>`;
@@ -562,6 +570,77 @@
     }
   }
   setInterval(soundTick, 50);
+
+  // ---------- Handicap: CS:GO-Kistenöffnung ----------
+  // Der Server hat gezogen (Band, Treffer auf `stop`, Startzeit) – so landen alle Bildschirme gleich, auch nach Neuladen.
+  // Das Band bremst ab wie bei CS:GO, jede Karte unter der Linie tickt (schnell = höher), beim Einrasten Ding + Glocke + Konfetti.
+  const RARITY = ['#4b69ff', '#8847ff', '#d32ce6', '#eb4b4b', '#e4ae39', '#3fb5ff'];   // Seltenheitsfarben wie bei CS:GO
+  const rarity = (i) => RARITY[i % RARITY.length];
+  let caseId = null;
+
+  function renderCase(s) {
+    const sp = s.handicap?.spin, overlay = $('caseOverlay');
+    if (!sp || sp.hidden) { overlay.hidden = true; caseId = null; return; }
+    overlay.hidden = false;
+    if (sp.id === caseId) return;
+    caseId = sp.id;
+    const id = sp.id, end = sp.at + sp.duration, live = now() < end + 1;
+
+    $('caseTitle').textContent = `⚖️ Handicap · ${sp.game}`;
+    $('caseSub').textContent = `für alle mit ${sp.hours}+ Stunden im Spiel`;
+    const strip = $('caseStrip'), view = $('caseView'), marker = $('caseMarker');
+    strip.innerHTML = sp.strip.map((c) => `
+      <div class="case-card" style="--r:${rarity(c.color)}">
+        <span class="case-card__icon">${esc(c.icon)}</span>
+        <span class="case-card__title">${esc(c.title)}</span>
+      </div>`).join('');
+    const res = $('caseResult');
+    res.classList.remove('is-in');
+    res.innerHTML = `
+      <span class="case-result__icon">${esc(sp.result.icon)}</span>
+      <span class="case-result__title">${esc(sp.result.title)}</span>
+      ${sp.result.text ? `<span class="case-result__text">${esc(sp.result.text)}</span>` : ''}`;
+    res.style.setProperty('--r', rarity(sp.result.color));
+    view.classList.remove('is-locked');
+
+    // Geometrie messen (Overlay ist jetzt sichtbar)
+    const cards = strip.children;
+    const step = cards[1].offsetLeft - cards[0].offsetLeft, cw = cards[0].offsetWidth, vw = view.clientWidth;
+    const target = sp.stop * step + cw / 2 + sp.jitter * cw - vw / 2;   // so weit muss das Band, damit die Linie auf dem Treffer steht
+    let lastIdx = null;
+
+    const lock = (withFx) => {
+      cards[sp.stop].classList.add('is-won');
+      view.classList.add('is-locked');
+      res.classList.add('is-in');
+      if (!withFx) return;
+      playSfx('ding', { gain: 0.9 });
+      playSfx('ding', { gain: 0.55, rate: Math.pow(2, 7 / 12) });
+      playSfx('hit', { gain: 0.6 });
+      playSfx('quizCorrect', { gain: 0.7 });
+      burst(rarity(sp.result.color), overlay);
+    };
+
+    const frame = () => {
+      if (caseId !== id) return;
+      const k = Math.min(1, Math.max(0, (now() - sp.at) / sp.duration));
+      const d = target * (1 - Math.pow(1 - k, 3));   // bremst lange ab, die letzten Karten kriechen vorbei
+      strip.style.transform = `translateX(${-d}px)`;
+      // Karte unter der Linie gewechselt → Tick (je schneller, desto höher)
+      const idx = Math.floor((d + vw / 2) / step);
+      if (lastIdx !== null && idx !== lastIdx && k < 1) {
+        const speed = (target * 3 * Math.pow(1 - k, 2) / sp.duration) / step;   // Karten pro Sekunde
+        const fast = Math.min(1, Math.max(0, (speed - 2) / 18));
+        playSfx('snap', { rate: (0.95 + 0.4 * fast) * (0.98 + Math.random() * 0.04), gain: 0.9 - 0.35 * fast });
+        marker.classList.remove('is-tick'); void marker.offsetWidth; marker.classList.add('is-tick');
+      }
+      lastIdx = idx;
+      if (k < 1) requestAnimationFrame(frame);
+      else lock(live);
+    };
+    if (now() >= end) { strip.style.transform = `translateX(${-target}px)`; lock(false); }
+    else requestAnimationFrame(frame);
+  }
 
   // ---------- Spielautomat ----------
   // Pro Team ein Automat, eine Walze pro Spieler. Hebel runter → alle Walzen drehen gleich schnell (kein Abbremsen),
@@ -1532,6 +1611,7 @@
     renderAnnounce(s);
     renderWheel(s);
     renderSlots(s);
+    renderCase(s);
     renderCameo(s);
     renderTimers();
   }

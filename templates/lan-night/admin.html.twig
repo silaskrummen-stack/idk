@@ -187,6 +187,7 @@
                     <label class="field">Punkte für den Sieg <input class="linput" name="points" type="number" min="1" value="3"></label>
                     <label class="field">Spieler gesamt (leer = alle) <input class="linput" name="players" type="number" min="2" max="64" placeholder="8 → 4 pro Team"></label>
                 </div>
+                <label class="check"><input type="checkbox" name="balance"> ⚖️ Balance – Vielspieler bekommen ein Handicap</label>
                 <button class="lbtn lbtn--primary" type="submit">Hinzufügen</button>
             </form>
         </details>
@@ -255,6 +256,24 @@
         <p class="hint" id="wheelResult">Zieht aus jedem Team zufällig einen Spieler – zwei Räder groß auf dem Bildschirm.</p>
         <p class="hint" id="slotsResult" hidden></p>
         <p class="hint">Für ein bestimmtes Spiel: bei „Spiele“ die Spielerzahl eintragen und dort auslosen – 1 pro Team dreht das Glücksrad, ab 2 pro Team läuft der Spielautomat. Auslosen startet das Spiel gleich mit: nach dem Ergebnis wechselt der Bildschirm von selbst aufs Spiel und zeigt die Aufstellung.</p>
+    </section>
+
+    {# ---------- Handicaps (für Spiele mit ⚖️ Balance) ---------- #}
+    <section class="card">
+        <h2 class="card__title">⚖️ Handicaps <span class="card__live" id="hcLive"></span></h2>
+        <p class="hint" id="hcResult"></p>
+        <div class="seg">
+            <button class="lbtn lbtn--danger" id="hcHide">Ausblenden</button>
+            <button class="lbtn lbtn--ghost" id="hcClear">Vom Spiel-Bildschirm nehmen</button>
+        </div>
+        <form class="form" id="hcForm">
+            <label class="form--row">Gilt für alle ab <input class="linput linput--short" type="number" name="hours" min="1" step="1" required> <span class="unit">Stunden im Spiel</span></label>
+            <label class="field">Pool – ein Handicap pro Zeile: Icon, Titel | Text
+                <textarea class="linput quiz-source" name="source" rows="9" spellcheck="false"></textarea>
+            </label>
+            <button class="lbtn lbtn--primary" type="submit">Speichern</button>
+        </form>
+        <p class="hint">Bei Spielen mit ⚖️ Balance gibt's in „Spiele“ den Knopf „⚖️ Handicap drehen“: ein Band wie bei einer CS:GO-Kiste zieht eins aus dem Pool – das spielen alle, die so viele Stunden im Spiel haben.</p>
     </section>
 
     {# ---------- Teams ---------- #}

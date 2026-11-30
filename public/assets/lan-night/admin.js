@@ -60,6 +60,7 @@
     renderLog();
     renderWheel();
     renderSlots();
+    renderHandicap();
     renderCameos();
     renderQuiz();
     renderGuess();
@@ -67,7 +68,7 @@
     renderAwards();
     renderLive();
     if (first || own) renderTeams();
-    if (first) { fillSettings(); fillQuizForm(); fillAwardsForm(); fillGuessForm(); fillPriceForm(); }
+    if (first) { fillSettings(); fillQuizForm(); fillAwardsForm(); fillGuessForm(); fillPriceForm(); fillHandicapForm(); }
   }
 
   // Liegt der Fokus in diesem Bereich, wird er nicht neu gezeichnet (sonst ist die Eingabe weg)
@@ -155,6 +156,33 @@
     // Der Bildschirm blendet den Automaten nach ~10 s selbst aus und zeigt das Spiel mit Aufstellung
     if (sl && !state.wheel && (Date.now() / 1000 + offset) - sl.at < 10) $('wheelLive').textContent = 'Spielautomat läuft';
   }
+
+  // ---------- Handicaps ----------
+  function renderHandicap() {
+    const h = state.handicap, sp = h.spin;
+    const left = sp ? sp.at + sp.duration - (Date.now() / 1000 + offset) : 0;
+    $('hcLive').textContent = !sp ? '' : sp.hidden ? `${sp.game} · steht beim Spiel` : left > 0 ? `${sp.game} · dreht …` : `${sp.game} · wird angezeigt`;
+    $('hcHide').disabled = !sp || sp.hidden;
+    $('hcClear').disabled = !sp;
+    $('hcResult').innerHTML = sp
+      ? `${esc(sp.game)}: <b>${esc(sp.result.icon)} ${esc(sp.result.title)}</b>${sp.result.text ? ` – ${esc(sp.result.text)}` : ''} <span>(für alle ab ${sp.hours} h${left > 0 ? ', auf dem Bildschirm in ein paar Sekunden' : ''})</span>`
+      : `${h.mods.length} Handicaps im Pool, gilt ab ${h.hours} Stunden.`;
+  }
+
+  $('hcHide').addEventListener('click', () => send('handicap.hide'));
+  $('hcClear').addEventListener('click', () => send('handicap.clear'));
+
+  function fillHandicapForm() {
+    $('hcForm').hours.value = state.handicap.hours;
+    $('hcForm').source.value = state.handicap.source;
+  }
+
+  $('hcForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const ok = await send('handicap.config', { hours: Number(f.hours.value), source: f.source.value });
+    if (ok) { fillHandicapForm(); toast(`${ok.handicap.mods.length} Handicaps gespeichert`, true); }
+  });
 
   // ---------- Gastauftritte ----------
   const SPOTS = { left: 'links unten', center: 'Mitte unten', right: 'rechts unten' };
@@ -640,6 +668,8 @@
           ? '<button class="lbtn" data-game="wheel">🎡 Glücksrad: 1 pro Team</button>'
           : `<button class="lbtn" data-game="slots">🎰 Auslosen: ${perTeam} pro Team</button>`;
       }
+      // ⚖️ Balance: Handicap-Band für die Vielspieler (Pool in der Karte „Handicaps“)
+      if (g.balance && g.status !== 'done') btns += '<button class="lbtn lbtn--balance" data-game="handicap">⚖️ Handicap drehen</button>';
       const open = openEdits.has(g.id);
       return `
         <li class="game is-${g.status}" data-id="${g.id}">
@@ -647,6 +677,7 @@
             <span class="game__handle" aria-label="Ziehen zum Sortieren">⠿</span>
             <span class="game__num">${i + 1}</span>
             <span class="game__title">${esc(g.name)}${seg ? ` <span class="game__seg" title="Verknüpft mit dem Reiter „${seg}“">🔗 Reiter</span>` : ''}</span>
+            ${g.balance ? '<span class="game__players" title="Balance: Handicap möglich">⚖️</span>' : ''}
             ${g.players ? `<span class="game__players" title="Spieler gesamt">👥 ${g.players}</span>` : ''}
             <span class="game__pts">${g.points} P</span>
           </div>
@@ -667,6 +698,7 @@
               <label class="field">Punkte für den Sieg <input class="linput" name="points" type="number" min="1" value="${g.points}"></label>
               <label class="field">Spieler gesamt (leer = alle) <input class="linput" name="players" type="number" min="2" max="64" value="${g.players ?? ''}"></label>
             </div>
+            <label class="check"><input type="checkbox" name="balance" ${g.balance ? 'checked' : ''}> ⚖️ Balance – Vielspieler bekommen ein Handicap</label>
             <div class="seg">
               <button class="lbtn lbtn--primary" type="submit">Speichern</button>
               <button class="lbtn lbtn--danger" type="button" data-game="delete">Löschen</button>
@@ -686,6 +718,7 @@
       case 'start-fast': send('game.start', { id, mode: 'fast' }); break;
       case 'wheel': send('wheel.spin', { fresh: $('wheelFresh').checked, game: id }); break;
       case 'slots': send('slots.spin', { id, fresh: $('wheelFresh').checked }); break;
+      case 'handicap': send('handicap.spin', { game: id }); break;
       case 'finish': {
         const r = b.dataset.result === 'draw' ? 'draw' : Number(b.dataset.result);
         const who = r === 'draw' ? 'Unentschieden' : `${state.teams[r].name} gewinnt`;
@@ -718,7 +751,7 @@
     e.preventDefault();
     const f = e.target, id = f.closest('.game').dataset.id;
     document.activeElement?.blur();
-    const ok = await send('game.update', { id, name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null });
+    const ok = await send('game.update', { id, name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null, balance: f.balance.checked });
     if (ok) { openEdits.delete(id); renderGames(); }
   });
 
@@ -834,7 +867,7 @@
     e.preventDefault();
     const f = e.target;
     document.activeElement?.blur();
-    const ok = await send('game.add', { name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null });
+    const ok = await send('game.add', { name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null, balance: f.balance.checked });
     if (ok) { f.reset(); f.closest('details').open = false; toast('Spiel hinzugefügt', true); }
   });
 

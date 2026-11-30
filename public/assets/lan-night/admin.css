@@ -776,6 +776,11 @@
     color: var(--lan-yellow);
 }
 
+.lbtn--balance {
+    border-color: rgba(167, 123, 255, 0.6);
+    color: #c9b0ff;
+}
+
 .check {
     display: flex;
     align-items: center;
