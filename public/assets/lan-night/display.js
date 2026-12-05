@@ -21,6 +21,110 @@
   const cv = (name, color) => esc(`--${name}:${color};--${name}-rgb:${rgbOf(color)}`);   // für style="…"
   const setVar = (el, name, color) => { el.style.setProperty(`--${name}`, color); el.style.setProperty(`--${name}-rgb`, rgbOf(color)); };
 
+  // ---------- Ältere Fernseh-Browser: „gap“ in Flexbox nachrüsten ----------
+  // LG-Fernseher (webOS) laufen mit einem alten Chrome (< 84). Der kennt „gap“ nur im Grid, nicht in Flexbox –
+  // dann kleben Namen, Knöpfe und Karten aneinander. Hier werden die Abstände in dem Fall als Margins dazugerechnet,
+  // nach jedem Neuzeichnen. Moderne Browser (flexGapOk) überspringen das komplett.
+  const flexGapOk = (() => {
+    const d = document.createElement('div');
+    d.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+    d.appendChild(document.createElement('div'));
+    d.appendChild(document.createElement('div'));
+    document.body.appendChild(d);
+    const ok = d.scrollHeight === 1;
+    d.remove();
+    return ok;
+  })();
+  const pxOf = (v) => parseFloat(v) || 0;
+  let gapSel = null;   // alle Selektoren aus den Stylesheets, die ein gap setzen
+
+  function gapSelectors() {
+    const out = [];
+    const walk = (rules) => {
+      for (const r of rules) {
+        if (r.cssRules && !r.selectorText) walk(r.cssRules);   // @media, @keyframes …
+        else if (r.selectorText && r.style && (r.style.rowGap || r.style.columnGap)) {
+          r.selectorText.split(',').map((x) => x.trim()).filter((x) => x && !/::|:before|:after/.test(x)).forEach((x) => out.push(x));
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch (e) { /* fremdes Stylesheet */ } }
+    return out.join(',');
+  }
+
+  function addMargin(el, prop, add) {
+    if (!add) return;
+    el._gapSet = el._gapSet || {};
+    if (!(prop in el._gapSet)) el._gapSet[prop] = el.style[prop];
+    el.style[prop] = (pxOf(getComputedStyle(el)[prop]) + add) + 'px';
+  }
+  function undoMargins(el) {
+    if (!el._gapSet) return;
+    for (const k in el._gapSet) el.style[k] = el._gapSet[k];
+    el._gapSet = null;
+  }
+
+  function fixFlexBox(c) {
+    const cs = getComputedStyle(c);
+    if (cs.display !== 'flex' && cs.display !== 'inline-flex') return;
+    const col = cs.flexDirection.indexOf('column') === 0, rev = /reverse$/.test(cs.flexDirection);
+    const main = col ? (rev ? 'marginBottom' : 'marginTop') : (rev ? 'marginRight' : 'marginLeft');
+    const mainGap = pxOf(col ? cs.rowGap : cs.columnGap), lineGap = pxOf(col ? cs.columnGap : cs.rowGap);
+    const items = [];
+    let seen = 0;   // Flex-Elemente bisher – Text direkt im Container („Team Gelb <span>13</span>“) zählt mit
+    for (const el of c.childNodes) {
+      if (el.nodeType === 3) { if (el.textContent.trim()) seen++; continue; }
+      if (el.nodeType !== 1) continue;
+      undoMargins(el);
+      const ecs = getComputedStyle(el);
+      if (ecs.display === 'none' || ecs.position === 'absolute' || ecs.position === 'fixed') continue;
+      if (seen++) addMargin(el, main, mainGap);
+      items.push(el);
+    }
+    // Umbrechende Reihen: wer eine neue Zeile anfängt, bekommt statt des Abstands davor den Zeilenabstand
+    if (cs.flexWrap !== 'nowrap' && items.length > 1) {
+      const pos = (el) => (col ? el.offsetLeft : el.offsetTop);
+      const line = [pos(items[0])];
+      for (let i = 1; i < items.length; i++) {
+        if (pos(items[i]) > pos(items[i - 1]) + 1) {   // neue Zeile
+          undoMargins(items[i]);
+          line.push(pos(items[i]));
+        }
+        if (line.length > 1) addMargin(items[i], col ? 'marginLeft' : 'marginTop', lineGap);
+      }
+    }
+  }
+
+  // root und alles darunter, dazu die Vorfahren, die selbst Flex-Container mit gap sind
+  function fixFlexGaps(root) {
+    if (flexGapOk) return;
+    root = root || document.body;
+    if (gapSel === null) gapSel = gapSelectors();
+    if (!gapSel || !root.querySelectorAll) return;
+    const boxes = new Set(root.querySelectorAll(gapSel));
+    for (let el = root; el && el !== document.documentElement; el = el.parentElement) if (el.matches(gapSel)) boxes.add(el);
+    boxes.forEach(fixFlexBox);
+  }
+
+  if (!flexGapOk) {
+    // Alles, was später per innerHTML dazukommt (Timer, Overlays …), wird im nächsten Frame nachgezogen
+    let pending = new Set(), queued = false;
+    new MutationObserver((list) => {
+      for (const m of list) {
+        if ([...m.addedNodes].some((n) => n.nodeType === 1)) pending.add(m.target);
+      }
+      if (pending.size && !queued) {
+        queued = true;
+        requestAnimationFrame(() => {
+          const roots = pending;
+          pending = new Set();
+          queued = false;
+          roots.forEach((r) => fixFlexGaps(r));
+        });
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   // Nur neu zeichnen, wenn sich etwas geändert hat – sonst starten Animationen bei jeder Abfrage neu
   const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 
@@ -620,7 +724,8 @@
     setVar(res, 'r', rarity(sp.result.color));
     view.classList.remove('is-locked');
 
-    // Geometrie messen (Overlay ist jetzt sichtbar)
+    // Geometrie messen (Overlay ist jetzt sichtbar; auf alten TV-Browsern vorher die Karten-Abstände setzen)
+    fixFlexGaps(strip);
     const cards = strip.children;
     const step = cards[1].offsetLeft - cards[0].offsetLeft, cw = cards[0].offsetWidth, vw = view.clientWidth;
     const target = sp.stop * step + cw / 2 + sp.jitter * cw - vw / 2;   // so weit muss das Band, damit die Linie auf dem Treffer steht
@@ -1631,6 +1736,7 @@
     renderCase(s);
     renderCameo(s);
     renderTimers();
+    fixFlexGaps();   // nur auf alten TV-Browsern aktiv
   }
 
   // ---------- Abfrage ----------

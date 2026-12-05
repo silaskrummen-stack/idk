@@ -9,7 +9,10 @@
 /* ----- Hintergrund: Glühen + Raster-Boden ----- */
 .bg {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: -1;
     background:
         radial-gradient(ellipse at 10% 0%, rgba(255, 202, 34, 0.14), transparent 45%),
@@ -97,7 +100,10 @@
 /* ----- Bildschirme ----- */
 .screen {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     padding: 12vh 5vw 8vh;
     display: flex;
     flex-direction: column;
@@ -500,7 +506,10 @@
 
 .confetti {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
@@ -823,7 +832,10 @@
 /* ----- Overlay: Matchball ----- */
 .matchball {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 17;
     display: flex;
     flex-direction: column;
@@ -915,7 +927,10 @@
 /* ----- Overlay: Punkte / Spielergebnis ----- */
 .flash {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     display: grid;
     place-items: center;
     background: rgba(23, 14, 61, 0.75);
@@ -1016,7 +1031,10 @@ body.has-announce .track {
 /* ----- Overlay: Spielautomat ----- */
 .slots-overlay {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 18;
     display: flex;
     flex-direction: column;
@@ -1103,7 +1121,10 @@ body.has-announce .track {
 .reel::after {
     content: '';
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     pointer-events: none;
     background: linear-gradient(180deg, rgba(23, 14, 61, 0.55), transparent 32%, transparent 68%, rgba(23, 14, 61, 0.55));
 }
@@ -2083,7 +2104,10 @@ body.has-announce .track {
 
 .pr__glow {
     position: absolute;
-    inset: 4% 8% 18%;
+    top: 4%;
+    right: 8%;
+    bottom: 18%;
+    left: 8%;
     background: radial-gradient(ellipse at center, rgba(255, 202, 34, 0.22), rgba(91, 254, 196, 0.08) 45%, transparent 70%);
     filter: blur(2vh);
     pointer-events: none;
@@ -2312,7 +2336,10 @@ body.has-announce .track {
 /* ===== Glücksrad (Overlay über allem) ===== */
 .wheel-overlay {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 18;
     display: flex;
     flex-direction: column;
@@ -2417,7 +2444,10 @@ body.has-announce .track {
 /* ----- Spieler-Anleitung zum Einrichten (über der Spiel-Szene) ----- */
 .setup-card {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 5;
     display: grid;
     place-items: center;
@@ -2470,7 +2500,10 @@ body.has-announce .track {
 /* ---------- Handicap: CS:GO-Kistenöffnung ---------- */
 .case-overlay {
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 18;
     display: flex;
     flex-direction: column;
@@ -2502,7 +2535,8 @@ body.has-announce .track {
     width: 100vw;
     padding: 2.4vh 0;
     background: rgba(0, 0, 0, 0.35);
-    border-block: 0.3vh solid rgba(255, 255, 255, 0.08);
+    border-top: 0.3vh solid rgba(255, 255, 255, 0.08);
+    border-bottom: 0.3vh solid rgba(255, 255, 255, 0.08);
     overflow: hidden;
     /* Ränder weich ausblenden */
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
