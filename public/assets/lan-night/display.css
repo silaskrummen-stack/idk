@@ -27,19 +27,34 @@
     right: -50%;
     bottom: -10vh;
     height: 55vh;
-    background-image:
-        linear-gradient(rgba(91, 254, 196, 0.18) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(91, 254, 196, 0.18) 1px, transparent 1px);
-    background-size: 6vh 6vh;
+    overflow: hidden;
     transform: perspective(40vh) rotateX(60deg);
     transform-origin: center top;
     mask-image: linear-gradient(to bottom, transparent, black 40%);
     -webkit-mask-image: linear-gradient(to bottom, transparent, black 40%);
+}
+
+/* Die Linien liegen auf einer eigenen Ebene (eine Zeile höher), die nur verschoben wird: das erledigt die
+   Grafikkarte allein. Früher lief background-position – das musste jedes Bild neu gezeichnet werden und
+   ruckelte auf schwachen Rechnern. */
+.bg__grid::before {
+    content: '';
+    position: absolute;
+    top: -6vh;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-image:
+        linear-gradient(rgba(91, 254, 196, 0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(91, 254, 196, 0.18) 1px, transparent 1px);
+    background-size: 6vh 6vh;
+    will-change: transform;
     animation: grid-run 4s linear infinite;
 }
 
 @keyframes grid-run {
-    to { background-position: 0 6vh, 0 0; }
+    from { transform: translateY(0); }
+    to { transform: translateY(6vh); }
 }
 
 /* ----- Kopfzeile ----- */
@@ -310,15 +325,39 @@
 .track__item.is-running {
     border-color: var(--lan-yellow);
     color: var(--lan-yellow);
-    animation: pulse 1.6s ease-in-out infinite;
+    position: relative;
 }
 
 .track__pts {
     color: var(--c);
 }
 
-@keyframes pulse {
-    50% { box-shadow: 0 0 3vh rgba(255, 202, 34, 0.45); }
+/* Pulsierendes Leuchten: der Schein liegt fertig auf ::after, animiert wird nur dessen Deckkraft
+   (macht die Grafikkarte allein – ein animierter box-shadow müsste jedes Bild neu gezeichnet werden) */
+.track__item.is-running::after,
+.pick-tile.is-running::after,
+.race__ghost.is-mb::after,
+.race__bar.is-win::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+    animation: glow-pulse 1.6s ease-in-out infinite;
+}
+
+.track__item.is-running::after { box-shadow: 0 0 3vh rgba(255, 202, 34, 0.45); }
+.pick-tile.is-running::after { box-shadow: inset 0 0 3vh rgba(255, 255, 255, 0.4); }   /* innen: die Kachel schneidet alles außen ab */
+.race__ghost.is-mb::after { box-shadow: 0 0 3.5vh rgba(var(--c-rgb), 0.7); animation-duration: 1.2s; }
+.race__bar.is-win::after { box-shadow: 0 0 3.5vh rgba(var(--c-rgb), 0.7); animation-duration: 1s; }
+
+@keyframes glow-pulse {
+    50% { opacity: 1; }
 }
 
 /* Nächstes Spiel (Countdown bis zur geplanten Startzeit) */
@@ -640,7 +679,6 @@
 
 .pick-tile.is-running {
     border-color: #fff;
-    animation: pick-pulse 1.6s ease-in-out infinite;
 }
 
 /* Gerade entschieden: Farbe läuft einmal über die Kachel */
@@ -786,7 +824,7 @@
 }
 
 @keyframes race-mb {
-    50% { filter: brightness(1.5); box-shadow: 0 0 3.5vh rgba(var(--c-rgb), 0.7); }
+    50% { filter: brightness(1.5); }
 }
 
 /* ----- Matchball-Kacheln ----- */
@@ -920,9 +958,7 @@
     100% { transform: scale(1.3); box-shadow: 0 0 10vh rgba(255, 255, 255, 0.6); }
 }
 
-@keyframes pick-pulse {
-    50% { box-shadow: 0 0 3vh rgba(255, 255, 255, 0.4); }
-}
+
 
 /* ----- Overlay: Punkte / Spielergebnis ----- */
 .flash {
@@ -1368,8 +1404,12 @@ body.has-announce .track {
     .pick__grid.mb-on .pick-tile.is-mb,
     .race__ghost.is-mb,
     .race__bar.is-win,
-    .bg__grid,
-    .track__item.is-running {
+    .bg__grid::before,
+    .track__item.is-running,
+    .track__item.is-running::after,
+    .pick-tile.is-running::after,
+    .race__ghost.is-mb::after,
+    .race__bar.is-win::after {
         animation: none;
     }
 }
