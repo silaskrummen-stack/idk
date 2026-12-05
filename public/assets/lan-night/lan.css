@@ -17,6 +17,20 @@
     --ans-2: #FF6FB5;
     --ans-3: #7FA8FF;
 
+    /* Dieselben Farben als R, G, B – für rgba(var(--…-rgb), 0.5). Ältere Browser (z. B. LG-Fernseher mit webOS)
+       kennen color-mix() nicht, rgba() mit einer Variablen kann jeder. */
+    --lan-bg-deep-rgb: 23, 14, 61;
+    --lan-bg-raised-rgb: 45, 31, 107;
+    --lan-yellow-rgb: 255, 202, 34;
+    --lan-mint-rgb: 91, 254, 196;
+    --lan-red-rgb: 255, 92, 122;
+    --lan-text-rgb: 244, 241, 255;
+    --lan-text-muted-rgb: 169, 159, 216;
+    --ans-0-rgb: 255, 202, 34;
+    --ans-1-rgb: 91, 254, 196;
+    --ans-2-rgb: 255, 111, 181;
+    --ans-3-rgb: 127, 168, 255;
+
     --font-display: 'Chakra Petch', sans-serif;
     --font-body: 'Inter', sans-serif;
 }

@@ -4,6 +4,23 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // Farben als CSS-Variable mit RGB-Zwilling: --c und --c-rgb ("255, 202, 34"). Das CSS mischt mit rgba(var(--c-rgb), 0.5)
+  // statt color-mix() – das können auch ältere Browser wie die auf LG-Fernsehern (webOS), die color-mix nicht kennen.
+  function rgbOf(color) {
+    const c = String(color ?? '').trim();
+    let m = c.match(/^var\((--[\w-]+)\)$/);
+    if (m) return `var(${m[1]}-rgb)`;
+    m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (m) {
+      const h = m[1].length === 3 ? m[1].replace(/./g, (x) => x + x) : m[1];
+      return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ');
+    }
+    m = c.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
+    return m ? `${m[1]}, ${m[2]}, ${m[3]}` : '255, 255, 255';
+  }
+  const cv = (name, color) => esc(`--${name}:${color};--${name}-rgb:${rgbOf(color)}`);   // für style="…"
+  const setVar = (el, name, color) => { el.style.setProperty(`--${name}`, color); el.style.setProperty(`--${name}-rgb`, rgbOf(color)); };
+
   // Nur neu zeichnen, wenn sich etwas geändert hat – sonst starten Animationen bei jeder Abfrage neu
   const setHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 
@@ -22,7 +39,7 @@
     return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
   };
 
-  const teamStyle = (t) => `style="--c:${esc(t.color)}"`;
+  const teamStyle = (t) => `style="${cv('c', t.color)}"`;
 
   // ---------- Bildschirme ----------
   function renderTitle(s) {
@@ -57,7 +74,7 @@
     }
     board.querySelectorAll('.team').forEach((el) => {
       const i = Number(el.dataset.team), t = s.teams[i];
-      el.style.setProperty('--c', t.color);
+      setVar(el, 'c', t.color);
       el.classList.toggle('is-leading', i === lead);
       el.querySelector('.team__name').textContent = t.name;
       el.querySelector('.team__members').textContent = t.members.join(' · ');
@@ -170,10 +187,10 @@
       if (g.status === 'done') {
         if (g.result === 'draw') {
           cls += ' is-draw';
-          style += `;--c1:${esc(s.teams[0].color)};--c2:${esc(s.teams[1].color)}`;
+          style += `;${cv('c1', s.teams[0].color)};${cv('c2', s.teams[1].color)}`;
           state = 'Unentschieden';
         } else {
-          style += `;--c:${esc(s.teams[g.result].color)}`;
+          style += `;${cv('c', s.teams[g.result].color)}`;
           state = `✓ ${esc(s.teams[g.result].name)}`;
         }
       }
@@ -183,7 +200,7 @@
       if (mbTeams.length) {
         const c = mbTeams.map((t) => esc(s.teams[t].color));
         cls += mbTeams.length === 2 ? ' is-mb is-mb-both' : ' is-mb';
-        style += `;--mb1:${c[0]};--mb2:${c[c.length - 1]}`;
+        style += `;${cv('mb1', c[0])};${cv('mb2', c[c.length - 1])}`;
         mbLabel = `<span class="pick-tile__mb">🎯 Matchball${mbTeams.length === 2 ? ' für beide' : ''}</span>`;
       }
       return `<li class="${cls}" style="${style}" data-id="${esc(g.id)}">
@@ -219,7 +236,7 @@
     [0, 1].forEach((t) => {
       const c = s.teams[t].color, score = s.scores[t];
       const side = race.querySelector(`.race__side--${t}`), bar = race.querySelector(`.race__bar--${t}`), ghost = race.querySelector(`.race__ghost--${t}`);
-      [side, bar, ghost].forEach((el) => el.style.setProperty('--c', c));
+      [side, bar, ghost].forEach((el) => setVar(el, 'c', c));
       side.querySelector('.race__name').textContent = s.teams[t].name;
       side.querySelector('.race__score').textContent = score;
       bar.style.width = `${Math.min(1, Math.max(0, score) / target) * 50}%`;
@@ -255,8 +272,8 @@
     grid.classList.remove('mb-on');
 
     const target = s.target || 40, c = teams.map((t) => s.teams[t].color);
-    el.style.setProperty('--c1', c[0]);
-    el.style.setProperty('--c2', c[c.length - 1]);
+    setVar(el, 'c1', c[0]);
+    setVar(el, 'c2', c[c.length - 1]);
     setHTML($('matchballText'), teams.length === 2
       ? 'Beide Teams können mit dem nächsten Spiel das Turnier gewinnen'
       : `<b ${teamStyle(s.teams[teams[0]])}>${esc(s.teams[teams[0]].name)}</b> kann mit dem nächsten Spiel das Turnier gewinnen`);
@@ -300,7 +317,7 @@
     const winner = a === b ? null : (a > b ? 0 : 1);
     const w = $('finaleWinner');
     w.textContent = winner === null ? 'Unentschieden!' : s.teams[winner].name;
-    w.style.setProperty('--c', winner === null ? 'var(--lan-yellow)' : s.teams[winner].color);
+    setVar(w, 'c', winner === null ? 'var(--lan-yellow)' : s.teams[winner].color);
     $('finaleScore').textContent = `${s.teams[0].name} ${a} : ${b} ${s.teams[1].name}`;
     $('finaleEyebrow').textContent = winner === null ? 'Endstand' : `Und die ${s.title} gewinnt …`;
 
@@ -364,7 +381,7 @@
     const finals = [], segs = [];
     cols.forEach((col, t) => {
       const team = s.teams[t], names = w.members[t], n = names.length, seg = 360 / n;
-      col.style.setProperty('--c', team.color);
+      setVar(col, 'c', team.color);
       col.classList.remove('is-done');
       col.querySelector('.wheel-col__team').textContent = team.name;
       col.querySelector('.wheel-col__pick').textContent = '';
@@ -590,7 +607,7 @@
     $('caseSub').textContent = `für alle mit ${sp.hours}+ Stunden im Spiel`;
     const strip = $('caseStrip'), view = $('caseView'), marker = $('caseMarker');
     strip.innerHTML = sp.strip.map((c) => `
-      <div class="case-card" style="--r:${rarity(c.color)}">
+      <div class="case-card" style="${cv('r', rarity(c.color))}">
         <span class="case-card__icon">${esc(c.icon)}</span>
         <span class="case-card__title">${esc(c.title)}</span>
       </div>`).join('');
@@ -600,7 +617,7 @@
       <span class="case-result__icon">${esc(sp.result.icon)}</span>
       <span class="case-result__title">${esc(sp.result.title)}</span>
       ${sp.result.text ? `<span class="case-result__text">${esc(sp.result.text)}</span>` : ''}`;
-    res.style.setProperty('--r', rarity(sp.result.color));
+    setVar(res, 'r', rarity(sp.result.color));
     view.classList.remove('is-locked');
 
     // Geometrie messen (Overlay ist jetzt sichtbar)
@@ -686,7 +703,7 @@
     $('slotsTitle').innerHTML = `🎰 Wer spielt ${esc(sl.game)}?<small>${sl.perTeam} pro Team</small>`;
     const machines = [...overlay.querySelectorAll('.slot-machine')].map((m, t) => {
       const team = s.teams[t], names = sl.members[t], picks = sl.picks[t], len = names.length;
-      m.style.setProperty('--c', team.color);
+      setVar(m, 'c', team.color);
       m.style.setProperty('--rh', `${Math.min(9, 56 / n - 1.2).toFixed(2)}vh`);
       m.classList.remove('is-done', 'is-pulling', 'is-rumble');
       m.querySelector('.slot-machine__team').textContent = team.name;
@@ -823,7 +840,7 @@
     const el = $('flash'), card = $('flashCard');
     const draw = f.team === 'draw';
     const team = draw ? null : s.teams[f.team];
-    card.style.setProperty('--c', draw ? 'var(--lan-yellow)' : team.color);
+    setVar(card, 'c', draw ? 'var(--lan-yellow)' : team.color);
     if (f.kind === 'result') {
       $('flashLabel').textContent = draw ? `${f.text} · Unentschieden` : `${f.text} · Sieg`;
       $('flashDelta').textContent = `+${f.delta}`;
@@ -1087,7 +1104,7 @@
         <h1 class="quiz-title" style="text-align:center">${esc(q.title)}</h1>
         <div class="quiz-done__teams">
           ${s.teams.map((t, i) => `
-            <div class="quiz-done__team" style="--c:${esc(t.color)}">
+            <div class="quiz-done__team" style="${cv('c', t.color)}">
               ${esc(t.name)}
               <span class="quiz-done__num">${q.tally[i]}</span>
               <span class="quiz-done__label">von ${q.index + 1} richtig</span>
@@ -1103,11 +1120,11 @@
     const revealed = q.phase === 'reveal';
     const answers = q.question.answers.map((text, i) => {
       const teams = shown ? s.teams.map((t, ti) => q.answers[ti] === i
-        ? `<span class="answer__team" style="--c:${esc(t.color)}">${esc(t.name)}</span>` : '').join('') : '';
+        ? `<span class="answer__team" style="${cv('c', t.color)}">${esc(t.name)}</span>` : '').join('') : '';
       const picked = q.answers.includes(i);
       const cls = ['answer', revealed && i === q.correct ? 'is-correct' : '', picked ? 'is-picked' : ''].join(' ');
       return `
-        <div class="${cls}" style="--a:var(--ans-${i})">
+        <div class="${cls}" style="--a:var(--ans-${i});--a-rgb:var(--ans-${i}-rgb)">
           <span class="answer__letter">${LETTERS[i]}</span>
           <span class="answer__text">${esc(text)}</span>
           <span class="answer__teams">${teams}</span>
@@ -1139,7 +1156,7 @@
       } else {
         info = 'leider falsch'; cls += ' is-wrong';
       }
-      return `<span class="${cls}" style="--c:${esc(t.color)}"><span class="qteam__name">${esc(t.name)}</span><span class="qteam__info">${info}</span></span>`;
+      return `<span class="${cls}" style="${cv('c', t.color)}"><span class="qteam__name">${esc(t.name)}</span><span class="qteam__info">${info}</span></span>`;
     }).join('');
 
     setHTML(foot, `
@@ -1215,7 +1232,7 @@
         <p class="eyebrow">Guess the Game – Ergebnis</p>
         <div class="quiz-done__teams">
           ${s.teams.map((t, i) => `
-            <div class="quiz-done__team" style="--c:${esc(t.color)}">
+            <div class="quiz-done__team" style="${cv('c', t.color)}">
               ${esc(t.name)}
               <span class="quiz-done__num">${g.score[i]}</span>
               <span class="quiz-done__label">Ratepunkte</span>
@@ -1224,7 +1241,7 @@
         <ul class="gg-list">
           ${(g.played || []).map((p) => `
             <li><span class="gg-list__name">${esc(p.name)}</span>
-              ${s.teams.map((t, i) => `<span class="gg-list__team ${p.solvedBy[i] ? 'is-hit' : ''}" style="--c:${esc(t.color)}">${p.solvedBy[i] ? `Bild ${p.solvedBy[i]}` : '–'}</span>`).join('')}
+              ${s.teams.map((t, i) => `<span class="gg-list__team ${p.solvedBy[i] ? 'is-hit' : ''}" style="${cv('c', t.color)}">${p.solvedBy[i] ? `Bild ${p.solvedBy[i]}` : '–'}</span>`).join('')}
             </li>`).join('')}
         </ul>
         <p class="quiz-done__verdict">${verdict}</p>`);
@@ -1262,7 +1279,7 @@
         cls += g.solvedBy[i] ? ' is-right' : '';
       }
       return `
-        <div class="${cls}" style="--c:${esc(t.color)}">
+        <div class="${cls}" style="${cv('c', t.color)}">
           <span class="gg-team__name">${esc(t.name)}</span>
           <span class="gg-team__body">${body}</span>
           <span class="gg-team__score">${pts(g.score[i])}</span>
@@ -1363,7 +1380,7 @@
         <p class="eyebrow">Guess the Price – Ergebnis</p>
         <div class="quiz-done__teams">
           ${s.teams.map((t, i) => `
-            <div class="quiz-done__team" style="--c:${esc(t.color)}">
+            <div class="quiz-done__team" style="${cv('c', t.color)}">
               ${esc(t.name)}
               <span class="quiz-done__num">${p.rounds[i]}</span>
               <span class="quiz-done__label">Runden gewonnen</span>
@@ -1372,7 +1389,7 @@
         <ul class="pr-list">
           ${(p.played || []).map((r) => `
             <li><span class="pr-list__name">${esc(r.name)}<small>${eur(r.price)}</small></span>
-              ${s.teams.map((t, i) => `<span class="pr-list__guess ${r.winner[i] ? 'is-win' : ''}" style="--c:${esc(t.color)}">${r.guesses[i] === null ? '–' : eur(r.guesses[i])}</span>`).join('')}
+              ${s.teams.map((t, i) => `<span class="pr-list__guess ${r.winner[i] ? 'is-win' : ''}" style="${cv('c', t.color)}">${r.guesses[i] === null ? '–' : eur(r.guesses[i])}</span>`).join('')}
             </li>`).join('')}
         </ul>
         <p class="quiz-done__verdict">${verdict}</p>`);
@@ -1449,7 +1466,7 @@
         }
       }
       return `
-        <div class="${cls}" style="--c:${esc(t.color)}">
+        <div class="${cls}" style="${cv('c', t.color)}">
           <span class="pr-team__name">${esc(t.name)}${counted && p.winner[i] ? '<span class="pr-team__badge">Runde!</span>' : ''}</span>
           <span class="pr-team__body">${body}</span>
           ${extra ? `<span class="pr-team__diff">${extra}</span>` : ''}
@@ -1483,7 +1500,7 @@
     const aw = s.awards, el = $('awardsMain');
     const teamOf = (name) => aw.players.find((p) => p.name === name)?.team;
     const winnerHtml = (r) => r.winners.length
-      ? r.winners.map((n) => `<span class="award__winner" style="--c:${esc(s.teams[teamOf(n)]?.color || '#fff')}">${esc(n)}</span>`).join('<span class="award__and">&amp;</span>')
+      ? r.winners.map((n) => `<span class="award__winner" style="${cv('c', s.teams[teamOf(n)]?.color || '#fff')}">${esc(n)}</span>`).join('<span class="award__and">&amp;</span>')
       : '<span class="award__winner award__winner--none">Keine Stimmen 🤷</span>';
 
     if (aw.phase === 'voting' || aw.phase === 'closed' || aw.phase === 'off') {
