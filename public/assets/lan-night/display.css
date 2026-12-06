@@ -2736,39 +2736,24 @@ body.has-announce .track {
 }
 
 /* ---------- Beamer-Modus (Adresse mit ?beamer) ----------
-   Beamer zeigen Grün schwächer und Schwarz heller als Monitore. Deshalb hier: satte Neonfarben (Gelb Richtung
-   Zitrone, Mint Richtung Grün), ein dunklerer Hintergrund für mehr Kontrast und Neon-Glühen um die Schrift.
+   Beamer zeigen Grün schwächer und Schwarz heller als Monitore. Deshalb hier: Gelb Richtung Zitrone und heller,
+   Mint grüner und heller, dazu ein dunklerer Hintergrund für mehr Kontrast.
    Teamfarben verschiebt display.js genauso (beam()). */
 html.beamer {
-    --lan-yellow: #FFF01A;
-    --lan-yellow-rgb: 255, 240, 26;
-    --lan-mint: #3DFF8D;
-    --lan-mint-rgb: 61, 255, 141;
-    --ans-0: #FFF01A;
-    --ans-0-rgb: 255, 240, 26;
-    --ans-1: #3DFF8D;
-    --ans-1-rgb: 61, 255, 141;
+    --lan-yellow: #FFFA64;
+    --lan-yellow-rgb: 255, 250, 100;
+    --lan-mint: #98FEB1;
+    --lan-mint-rgb: 152, 254, 177;
+    --ans-0: #FFFA64;
+    --ans-0-rgb: 255, 250, 100;
+    --ans-1: #98FEB1;
+    --ans-1-rgb: 152, 254, 177;
     --lan-bg: #140d32;
     --lan-bg-deep: #0e0825;
     --lan-bg-deep-rgb: 14, 8, 37;
     --lan-bg-raised: #1b1340;
     --lan-bg-raised-rgb: 27, 19, 64;
     --lan-bg-raised-2: #23194e;
-}
-
-/* Neon: farbige Schrift glüht in ihrer eigenen Farbe (statisch – kostet keine Leistung beim Animieren) */
-html.beamer h1,
-html.beamer .eyebrow,
-html.beamer .minibar__team,
-html.beamer .team__name,
-html.beamer .race__name,
-html.beamer .lineup__name,
-html.beamer .pick__team,
-html.beamer .award__winner,
-html.beamer .case-result__title,
-html.beamer .quiz-timer,
-html.beamer .pick-tile__name {
-    text-shadow: 0 0 0.4vh currentColor, 0 0 2.2vh currentColor;
 }
 
 /* Raster-Boden etwas kräftiger */

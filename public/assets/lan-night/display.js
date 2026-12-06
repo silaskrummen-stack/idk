@@ -18,12 +18,11 @@
     const sat = d / (1 - Math.abs(2 * l - 1));
     let h = 60 * (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
     if (h < 0) h += 360;
-    let nl = l, ns = sat;
-    // satte Neonfarben statt heller Pastelltöne: volle Sättigung, Farbton Richtung Grün, Helligkeit in der Mitte
-    if (h >= 30 && h <= 70) { h = Math.max(h, 56); ns = 1; nl = Math.max(Math.min(l, 0.55), 0.48); }             // Gelb → Neon-Zitrone
-    else if (h >= 140 && h <= 190) { h = Math.max(h - 14, 140); ns = 1; nl = Math.max(Math.min(l, 0.62), 0.55); } // Mint → Neon-Grün
+    let nl = l;
+    if (h >= 30 && h <= 70) { h = Math.max(h, 58); nl = Math.min(l + 0.13, 0.72); }          // Gelb/Gold → kräftiges Zitronengelb
+    else if (h >= 140 && h <= 190) { h = Math.max(h - 24, 132); nl = Math.min(l + 0.12, 0.84); } // Mint/Cyan → deutlich heller, grüner
     else return color;
-    const c = (1 - Math.abs(2 * nl - 1)) * ns, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), o = nl - c / 2;
+    const c = (1 - Math.abs(2 * nl - 1)) * sat, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), o = nl - c / 2;
     const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
     return '#' + [r1, g1, b1].map((v) => Math.round((v + o) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
   }
