@@ -4,6 +4,30 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  // ---------- Beamer-Modus: Adresse mit ?beamer ----------
+  // Beamer zeigen Grün schwächer als Monitore – warmes Gelb wird dort orange, Mint dunkel und bläulich.
+  // Dann alle Gelb- und Mint-Töne (auch die Teamfarben) etwas grüner und heller. Ohne ?beamer ändert sich nichts.
+  const BEAMER = /[?&]beamer\b/.test(location.search);
+  if (BEAMER) document.documentElement.classList.add('beamer');
+  function beam(color) {
+    const m = BEAMER && String(color || '').match(/^#([0-9a-f]{6})$/i);
+    if (!m) return color;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    if (!d) return color;
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    let h = 60 * (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    if (h < 0) h += 360;
+    let nl = l;
+    if (h >= 30 && h <= 70) { h = Math.max(h, 53); nl = Math.min(l + 0.06, 0.64); }          // Gelb/Gold → Zitronengelb
+    else if (h >= 140 && h <= 190) { h = Math.max(h - 10, 140); nl = Math.min(l + 0.06, 0.8); } // Mint/Cyan → heller, grüner
+    else return color;
+    const c = (1 - Math.abs(2 * nl - 1)) * sat, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), o = nl - c / 2;
+    const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    return '#' + [r1, g1, b1].map((v) => Math.round((v + o) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  const YELLOW = beam('#FFCA22'), MINT = beam('#5BFEC4');   // für Konfetti
+
   // Farben als CSS-Variable mit RGB-Zwilling: --c und --c-rgb ("255, 202, 34"). Das CSS mischt mit rgba(var(--c-rgb), 0.5)
   // statt color-mix() – das können auch ältere Browser wie die auf LG-Fernsehern (webOS), die color-mix nicht kennen.
   function rgbOf(color) {
@@ -423,17 +447,12 @@
     w.textContent = winner === null ? 'Unentschieden!' : s.teams[winner].name;
     setVar(w, 'c', winner === null ? 'var(--lan-yellow)' : s.teams[winner].color);
     $('finaleScore').textContent = `${s.teams[0].name} ${a} : ${b} ${s.teams[1].name}`;
-    $('finaleEyebrow').textContent = winner === null ? 'Endstand' : `Und die ${s.title} gewinnt …`;
+    $('finaleEyebrow').textContent = winner === null ? 'Endstand' : `Sieger der ${s.title}`;
 
-    // Spannungspause, dann Enthüllung (zeitgleich auf allen Bildschirmen über die Serverzeit)
-    const revealAt = (s.finaleAt || 0) + 4;
+    // Gewinner sofort zeigen – Spannung gibt's hier keine mehr, den Stand kennt ohnehin jeder
     clearTimeout(revealTimer);
-    const reveal = () => {
-      el.classList.add('is-revealed');
-      if (!confettiRunning && winner !== null) confetti([s.teams[winner].color, '#FFCA22', '#5BFEC4', '#ffffff']);
-    };
-    if (now() >= revealAt) reveal();
-    else { el.classList.remove('is-revealed'); revealTimer = setTimeout(reveal, (revealAt - now()) * 1000); }
+    el.classList.add('is-revealed');
+    if (!confettiRunning && winner !== null) confetti([s.teams[winner].color, YELLOW, MINT, '#ffffff']);
   }
 
   function confetti(colors) {
@@ -912,7 +931,7 @@
     host.appendChild(cv);
     const ctx = cv.getContext('2d');
     cv.width = innerWidth; cv.height = innerHeight;
-    const colors = [color, '#FFCA22', '#5BFEC4', '#ffffff'];
+    const colors = [color, YELLOW, MINT, '#ffffff'];
     const parts = Array.from({ length: 110 }, () => ({
       x: cv.width / 2, y: cv.height * 0.6,
       vx: -9 + Math.random() * 18, vy: -6 - Math.random() * 12,
@@ -1664,7 +1683,7 @@
       </div>`);
     if (r && el._confettiFor !== aw.index && r.winners.length) {
       el._confettiFor = aw.index;
-      awardBurst(s.teams[teamOf(r.winners[0])]?.color || '#FFCA22');
+      awardBurst(s.teams[teamOf(r.winners[0])]?.color || YELLOW);
     }
   }
 
@@ -1675,7 +1694,7 @@
     document.querySelector('.screen--awards').appendChild(cv);
     const ctx = cv.getContext('2d');
     cv.width = innerWidth; cv.height = innerHeight;
-    const colors = [color, '#FFCA22', '#5BFEC4', '#ffffff'];
+    const colors = [color, YELLOW, MINT, '#ffffff'];
     const parts = Array.from({ length: 140 }, () => ({
       x: cv.width / 2, y: cv.height * 0.55,
       vx: -9 + Math.random() * 18, vy: -6 - Math.random() * 12,
@@ -1746,6 +1765,7 @@
       if (res.ok) {
         const s = await res.json();
         offset = s.serverTime - Date.now() / 1000;
+        if (BEAMER) s.teams = s.teams.map((t) => Object.assign({}, t, { color: beam(t.color) }));
         if (!state || s.updatedAt !== state.updatedAt) { state = s; render(s); }
       }
     } catch (e) { /* kurz offline – nächster Versuch */ }

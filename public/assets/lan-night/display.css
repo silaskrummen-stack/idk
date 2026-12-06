@@ -15,8 +15,8 @@
     left: 0;
     z-index: -1;
     background:
-        radial-gradient(ellipse at 10% 0%, rgba(255, 202, 34, 0.14), transparent 45%),
-        radial-gradient(ellipse at 90% 100%, rgba(91, 254, 196, 0.12), transparent 50%),
+        radial-gradient(ellipse at 10% 0%, rgba(var(--lan-yellow-rgb), 0.14), transparent 45%),
+        radial-gradient(ellipse at 90% 100%, rgba(var(--lan-mint-rgb), 0.12), transparent 50%),
         var(--lan-bg);
     overflow: hidden;
 }
@@ -45,8 +45,8 @@
     bottom: 0;
     left: 0;
     background-image:
-        linear-gradient(rgba(91, 254, 196, 0.18) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(91, 254, 196, 0.18) 1px, transparent 1px);
+        linear-gradient(rgba(var(--lan-mint-rgb), 0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--lan-mint-rgb), 0.18) 1px, transparent 1px);
     background-size: 6vh 6vh;
     will-change: transform;
     animation: grid-run 4s linear infinite;
@@ -155,14 +155,14 @@
 .logo span:first-child {
     font-size: 26vh;
     color: var(--lan-yellow);
-    text-shadow: 0 0 6vh rgba(255, 202, 34, 0.35);
+    text-shadow: 0 0 6vh rgba(var(--lan-yellow-rgb), 0.35);
     letter-spacing: 0.06em;
 }
 
 .logo span:last-child {
     font-size: 13vh;
     color: var(--lan-mint);
-    text-shadow: 0 0 5vh rgba(91, 254, 196, 0.35);
+    text-shadow: 0 0 5vh rgba(var(--lan-mint-rgb), 0.35);
     letter-spacing: 0.32em;
     margin-right: -0.32em;
 }
@@ -351,7 +351,7 @@
     animation: glow-pulse 1.6s ease-in-out infinite;
 }
 
-.track__item.is-running::after { box-shadow: 0 0 3vh rgba(255, 202, 34, 0.45); }
+.track__item.is-running::after { box-shadow: 0 0 3vh rgba(var(--lan-yellow-rgb), 0.45); }
 .pick-tile.is-running::after { box-shadow: inset 0 0 3vh rgba(255, 255, 255, 0.4); }   /* innen: die Kachel schneidet alles außen ab */
 .race__ghost.is-mb::after { box-shadow: 0 0 3.5vh rgba(var(--c-rgb), 0.7); animation-duration: 1.2s; }
 .race__bar.is-win::after { box-shadow: 0 0 3.5vh rgba(var(--c-rgb), 0.7); animation-duration: 1s; }
@@ -368,7 +368,7 @@
     margin-top: 4vh;
     padding: 1.4vh 2.6vh;
     border-radius: 99px;
-    border: 0.25vh solid rgba(91, 254, 196, 0.45);
+    border: 0.25vh solid rgba(var(--lan-mint-rgb), 0.45);
     background: rgba(23, 14, 61, 0.7);
     font-family: var(--font-display);
     white-space: nowrap;
@@ -446,7 +446,7 @@
     font-size: 14vh;
     line-height: 1;
     color: var(--lan-yellow);
-    text-shadow: 0 0 6vh rgba(255, 202, 34, 0.3);
+    text-shadow: 0 0 6vh rgba(var(--lan-yellow-rgb), 0.3);
     max-width: 90vw;
 }
 
@@ -463,7 +463,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--lan-mint);
     margin-top: 5vh;
-    text-shadow: 0 0 5vh rgba(91, 254, 196, 0.35);
+    text-shadow: 0 0 5vh rgba(var(--lan-mint-rgb), 0.35);
 }
 
 .big-timer.is-over {
@@ -1443,7 +1443,7 @@ body.has-announce .track {
     font-size: 13vh;
     line-height: 0.95;
     color: var(--lan-yellow);
-    text-shadow: 0 0 6vh rgba(255, 202, 34, 0.3);
+    text-shadow: 0 0 6vh rgba(var(--lan-yellow-rgb), 0.3);
 }
 
 .quiz-rules {
@@ -1464,7 +1464,7 @@ body.has-announce .track {
     font: 600 2.4vh var(--font-display);
     padding: 1vh 2vh;
     border-radius: 99px;
-    border: 0.25vh solid rgba(91, 254, 196, 0.45);
+    border: 0.25vh solid rgba(var(--lan-mint-rgb), 0.45);
     color: var(--lan-mint);
 }
 
@@ -1478,7 +1478,7 @@ body.has-announce .track {
     padding: 2vh;
     background: #fff;
     border-radius: 3vh;
-    box-shadow: 0 0 8vh rgba(91, 254, 196, 0.25);
+    box-shadow: 0 0 8vh rgba(var(--lan-mint-rgb), 0.25);
 }
 
 .qr__code svg {
@@ -1617,7 +1617,7 @@ body.has-announce .track {
     opacity: 1;
     background: linear-gradient(rgba(var(--lan-mint-rgb), 0.22), rgba(var(--lan-mint-rgb), 0.22)) var(--lan-bg-deep);
     border-color: var(--lan-mint);
-    box-shadow: 0 0 6vh rgba(91, 254, 196, 0.55);
+    box-shadow: 0 0 6vh rgba(var(--lan-mint-rgb), 0.55);
     transform: scale(1.04);
     animation: correct 1.2s ease-in-out 2;
 }
@@ -1628,7 +1628,7 @@ body.has-announce .track {
 }
 
 @keyframes correct {
-    50% { box-shadow: 0 0 12vh rgba(91, 254, 196, 0.9); }
+    50% { box-shadow: 0 0 12vh rgba(var(--lan-mint-rgb), 0.9); }
 }
 
 /* Fußzeile: Team-Status + kleiner QR-Code */
@@ -1799,7 +1799,7 @@ body.has-announce .track {
     font-size: 24vh;
     line-height: 1.1;
     animation: award-bob 1.6s ease-in-out infinite;
-    filter: drop-shadow(0 0 4vh rgba(255, 202, 34, 0.35));
+    filter: drop-shadow(0 0 4vh rgba(var(--lan-yellow-rgb), 0.35));
 }
 
 .award.is-revealed .award__emoji {
@@ -1899,7 +1899,7 @@ body.has-announce .track {
     padding: 2.4vh 3vh;
     border-radius: 2.4vh;
     background: rgba(23, 14, 61, 0.8);
-    border: 0.3vh solid rgba(255, 202, 34, 0.35);
+    border: 0.3vh solid rgba(var(--lan-yellow-rgb), 0.35);
     animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
@@ -2005,7 +2005,7 @@ body.has-announce .track {
 .gg__answer-name {
     font: 700 7vh/1.05 var(--font-display);
     color: var(--lan-yellow);
-    text-shadow: 0 0 4vh rgba(255, 202, 34, 0.4);
+    text-shadow: 0 0 4vh rgba(var(--lan-yellow-rgb), 0.4);
 }
 
 .gg__answer-by {
@@ -2148,7 +2148,7 @@ body.has-announce .track {
     right: 8%;
     bottom: 18%;
     left: 8%;
-    background: radial-gradient(ellipse at center, rgba(255, 202, 34, 0.22), rgba(91, 254, 196, 0.08) 45%, transparent 70%);
+    background: radial-gradient(ellipse at center, rgba(var(--lan-yellow-rgb), 0.22), rgba(var(--lan-mint-rgb), 0.08) 45%, transparent 70%);
     filter: blur(2vh);
     pointer-events: none;
 }
@@ -2188,13 +2188,13 @@ body.has-announce .track {
     padding: 2.4vh 2.6vh;
     border-radius: 2.4vh;
     background: rgba(23, 14, 61, 0.9);
-    border: 0.3vh solid rgba(255, 202, 34, 0.45);
+    border: 0.3vh solid rgba(var(--lan-yellow-rgb), 0.45);
     transition: box-shadow 0.6s, border-color 0.6s;
 }
 
 .pr__price.is-done {
     border-color: var(--lan-yellow);
-    box-shadow: 0 0 6vh rgba(255, 202, 34, 0.35);
+    box-shadow: 0 0 6vh rgba(var(--lan-yellow-rgb), 0.35);
 }
 
 .pr__price-label {
@@ -2505,7 +2505,7 @@ body.has-announce .track {
     border: 0.3vh solid var(--lan-yellow);
     border-radius: 3vh;
     padding: 4vh 5vh;
-    box-shadow: 0 3vh 8vh rgba(0, 0, 0, 0.55), 0 0 6vh rgba(255, 202, 34, 0.18);
+    box-shadow: 0 3vh 8vh rgba(0, 0, 0, 0.55), 0 0 6vh rgba(var(--lan-yellow-rgb), 0.18);
 }
 
 .setup-card.is-in .setup-card__panel {
@@ -2638,7 +2638,7 @@ body.has-announce .track {
     width: 0.5vh;
     margin-left: -0.25vh;
     background: var(--lan-yellow);
-    box-shadow: 0 0 2vh rgba(255, 202, 34, 0.8);
+    box-shadow: 0 0 2vh rgba(var(--lan-yellow-rgb), 0.8);
     z-index: 2;
 }
 
@@ -2733,4 +2733,18 @@ body.has-announce .track {
 .game-hc__text {
     font: 500 2.4vh/1.3 var(--font-display);
     color: var(--lan-text-muted);
+}
+
+/* ---------- Beamer-Modus (Adresse mit ?beamer) ----------
+   Beamer zeigen Grün schwächer als Monitore: das warme Gelb kippt dort ins Orange, Mint wirkt dunkel und bläulich.
+   Hier dieselben Farben einen Tick grüner und heller. Teamfarben werden in display.js genauso verschoben. */
+html.beamer {
+    --lan-yellow: #FFE941;
+    --lan-yellow-rgb: 255, 233, 65;
+    --lan-mint: #79FEB9;
+    --lan-mint-rgb: 121, 254, 185;
+    --ans-0: #FFE941;
+    --ans-0-rgb: 255, 233, 65;
+    --ans-1: #79FEB9;
+    --ans-1-rgb: 121, 254, 185;
 }
