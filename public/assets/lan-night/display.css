@@ -2736,18 +2736,18 @@ body.has-announce .track {
 }
 
 /* ---------- Beamer-Modus (Adresse mit ?beamer) ----------
-   Beamer zeigen Grün schwächer und Schwarz heller als Monitore. Deshalb hier: Gelb Richtung Zitrone und heller,
-   Mint grüner und heller, dazu ein dunklerer Hintergrund für mehr Kontrast.
+   Beamer zeigen Grün schwächer und Schwarz heller als Monitore. Deshalb hier: Gelb leicht Richtung Zitrone (sonst wirkt
+   es orange), Mint leicht heller, dazu ein dunklerer Hintergrund für mehr Kontrast.
    Teamfarben verschiebt display.js genauso (beam()). */
 html.beamer {
-    --lan-yellow: #FFFA64;
-    --lan-yellow-rgb: 255, 250, 100;
-    --lan-mint: #98FEB1;
-    --lan-mint-rgb: 152, 254, 177;
-    --ans-0: #FFFA64;
-    --ans-0-rgb: 255, 250, 100;
-    --ans-1: #98FEB1;
-    --ans-1-rgb: 152, 254, 177;
+    --lan-yellow: #FFE941;
+    --lan-yellow-rgb: 255, 233, 65;
+    --lan-mint: #79FEB9;
+    --lan-mint-rgb: 121, 254, 185;
+    --ans-0: #FFE941;
+    --ans-0-rgb: 255, 233, 65;
+    --ans-1: #79FEB9;
+    --ans-1-rgb: 121, 254, 185;
     --lan-bg: #140d32;
     --lan-bg-deep: #0e0825;
     --lan-bg-deep-rgb: 14, 8, 37;
