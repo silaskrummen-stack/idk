@@ -2739,12 +2739,12 @@ body.has-announce .track {
    Beamer zeigen Grün schwächer als Monitore: das warme Gelb kippt dort ins Orange, Mint wirkt dunkel und bläulich.
    Hier dieselben Farben einen Tick grüner und heller. Teamfarben werden in display.js genauso verschoben. */
 html.beamer {
-    --lan-yellow: #FFE941;
-    --lan-yellow-rgb: 255, 233, 65;
-    --lan-mint: #79FEB9;
-    --lan-mint-rgb: 121, 254, 185;
-    --ans-0: #FFE941;
-    --ans-0-rgb: 255, 233, 65;
-    --ans-1: #79FEB9;
-    --ans-1-rgb: 121, 254, 185;
+    --lan-yellow: #FFFA64;
+    --lan-yellow-rgb: 255, 250, 100;
+    --lan-mint: #98FEB1;
+    --lan-mint-rgb: 152, 254, 177;
+    --ans-0: #FFFA64;
+    --ans-0-rgb: 255, 250, 100;
+    --ans-1: #98FEB1;
+    --ans-1-rgb: 152, 254, 177;
 }
