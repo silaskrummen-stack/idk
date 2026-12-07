@@ -241,7 +241,8 @@ final class LanNightStore
             $g['setup'] ??= '';       // Einrichtung für die Spielleitung (nur Admin, leer = keine)
             $g['playerSetup'] ??= ''; // Einrichtung für die Spieler (Bildschirm, leer = keine)
             $g['mode'] ??= 'normal';  // wie es gerade gespielt wird: normal / fast
-            $g['balance'] ??= false;  // ⚖️ Balance: Vielspieler bekommen ein Handicap (Karte „Handicaps“)
+            $g['balance'] ??= false;        // ⚖️ Balance: Vielspieler bekommen ein Handicap (Karte „Handicaps“)
+            $g['handicapHours'] ??= null;   // ab so vielen Stunden in DIESEM Spiel (null = Standard aus „Handicaps“)
             // Ältere Spielstände: Segment am Namen erkennen ("Trivia Quiz" → Quiz, …)
             if (!array_key_exists('segment', $g)) {
                 $g['segment'] = self::segmentOf($g['name']);
@@ -254,6 +255,14 @@ final class LanNightStore
         unset($g);
 
         return $s;
+    }
+
+    /** Stunden-Grenze fürs Handicap: leer/0 = Standard, sonst 1 … 100000 */
+    private static function hours(mixed $v): ?int
+    {
+        $n = (int) $v;
+
+        return $n > 0 ? min($n, 100000) : null;
     }
 
     /** "Trivia Quiz" → quiz, "Guess the Game" → guess, "Guess the Price" → price, sonst null */
@@ -355,6 +364,7 @@ final class LanNightStore
                     'segment' => self::segmentOf($name),
                     'players' => $this->players($in['players'] ?? null),
                     'balance' => !empty($in['balance']),
+                    'handicapHours' => self::hours($in['handicapHours'] ?? null),
                 ];
                 break;
 
@@ -389,7 +399,7 @@ final class LanNightStore
                     if (isset($games[$key])) {
                         continue;
                     }
-                    $g = $old[$key] ?? ['id' => $this->id(), 'name' => $name, 'description' => '', 'fastRules' => '', 'setup' => '', 'playerSetup' => '', 'time' => '', 'status' => 'open', 'result' => null, 'balance' => false];
+                    $g = $old[$key] ?? ['id' => $this->id(), 'name' => $name, 'description' => '', 'fastRules' => '', 'setup' => '', 'playerSetup' => '', 'time' => '', 'status' => 'open', 'result' => null, 'balance' => false, 'handicapHours' => null];
                     $g['points'] = $points;
                     $g['players'] = $players;
                     $g['segment'] = self::segmentOf($name);
@@ -430,6 +440,7 @@ final class LanNightStore
                 $s['games'][$i]['segment'] = self::segmentOf($s['games'][$i]['name']);
                 $s['games'][$i]['players'] = $this->players($in['players'] ?? null);
                 $s['games'][$i]['balance'] = !empty($in['balance']);
+                $s['games'][$i]['handicapHours'] = self::hours($in['handicapHours'] ?? null);
                 break;
 
             case 'game.delete':

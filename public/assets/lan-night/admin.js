@@ -166,7 +166,7 @@
     $('hcClear').disabled = !sp;
     $('hcResult').innerHTML = sp
       ? `${esc(sp.game)}: <b>${esc(sp.result.icon)} ${esc(sp.result.title)}</b>${sp.result.text ? ` – ${esc(sp.result.text)}` : ''} <span>(für alle ab ${sp.hours} h${left > 0 ? ', auf dem Bildschirm in ein paar Sekunden' : ''})</span>`
-      : `${h.mods.length} Handicaps im Pool, gilt ab ${h.hours} Stunden.`;
+      : `${h.mods.length} Handicaps im Pool. Stunden-Grenze stellst du pro Spiel ein (Standard: ${h.hours} h).`;
   }
 
   $('hcHide').addEventListener('click', () => send('handicap.hide'));
@@ -634,7 +634,10 @@
     const list = $('games');
     if (busy(list) || drag) return;
     const [A, B] = state.teams;
-    list.innerHTML = state.games.length ? state.games.map((g, i) => {
+    // Gleiche Reihenfolge wie die Spielauswahl auf dem Bildschirm: nach Punkten (wertvollste zuerst),
+    // bei gleichen Punkten in der eigenen Reihenfolge (die ändert man per ⠿ ziehen)
+    const sorted = state.games.map((g, i) => [g, i]).sort((a, b) => b[0].points - a[0].points || a[1] - b[1]).map(([g]) => g);
+    list.innerHTML = sorted.length ? sorted.map((g, i) => {
       const seg = g.segment ? SEGMENT_LABEL[g.segment] : null;
       let info = seg ? `Punkte kommen aus dem Reiter „${seg}“` : 'Noch nicht gespielt';
       if (g.status === 'running') info = `<b style="--c:var(--lan-yellow)">Läuft gerade${g.mode === 'fast' ? ' · ⚡ schnell' : ''}</b>`;
@@ -677,7 +680,7 @@
             <span class="game__handle" aria-label="Ziehen zum Sortieren">⠿</span>
             <span class="game__num">${i + 1}</span>
             <span class="game__title">${esc(g.name)}${seg ? ` <span class="game__seg" title="Verknüpft mit dem Reiter „${seg}“">🔗 Reiter</span>` : ''}</span>
-            ${g.balance ? '<span class="game__players" title="Balance: Handicap möglich">⚖️</span>' : ''}
+            ${g.balance ? `<span class="game__players" title="Balance: Handicap ab so vielen Stunden in diesem Spiel">⚖️ ab ${g.handicapHours || state.handicap.hours} h</span>` : ''}
             ${g.players ? `<span class="game__players" title="Spieler gesamt">👥 ${g.players}</span>` : ''}
             <span class="game__pts">${g.points} P</span>
           </div>
@@ -698,7 +701,11 @@
               <label class="field">Punkte für den Sieg <input class="linput" name="points" type="number" min="1" value="${g.points}"></label>
               <label class="field">Spieler gesamt (leer = alle) <input class="linput" name="players" type="number" min="2" max="64" value="${g.players ?? ''}"></label>
             </div>
-            <label class="check"><input type="checkbox" name="balance" ${g.balance ? 'checked' : ''}> ⚖️ Balance – Vielspieler bekommen ein Handicap</label>
+            <div class="form--row">
+              <label class="check"><input type="checkbox" name="balance" ${g.balance ? 'checked' : ''}> ⚖️ Balance – Handicap ab</label>
+              <input class="linput linput--short" name="handicapHours" type="number" min="1" step="1" value="${g.handicapHours ?? ''}" placeholder="${state.handicap.hours}">
+              <span class="unit">Stunden in diesem Spiel</span>
+            </div>
             <div class="seg">
               <button class="lbtn lbtn--primary" type="submit">Speichern</button>
               <button class="lbtn lbtn--danger" type="button" data-game="delete">Löschen</button>
@@ -751,7 +758,7 @@
     e.preventDefault();
     const f = e.target, id = f.closest('.game').dataset.id;
     document.activeElement?.blur();
-    const ok = await send('game.update', { id, name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null, balance: f.balance.checked });
+    const ok = await send('game.update', { id, name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null, balance: f.balance.checked, handicapHours: Number(f.handicapHours.value) || null });
     if (ok) { openEdits.delete(id); renderGames(); }
   });
 
@@ -867,7 +874,7 @@
     e.preventDefault();
     const f = e.target;
     document.activeElement?.blur();
-    const ok = await send('game.add', { name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null, balance: f.balance.checked });
+    const ok = await send('game.add', { name: f.name.value, description: f.description.value, fastRules: f.fastRules.value, setup: f.setup.value, playerSetup: f.playerSetup.value, points: Number(f.points.value), players: Number(f.players.value) || null, balance: f.balance.checked, handicapHours: Number(f.handicapHours.value) || null });
     if (ok) { f.reset(); f.closest('details').open = false; toast('Spiel hinzugefügt', true); }
   });
 

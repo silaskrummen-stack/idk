@@ -171,7 +171,7 @@
 
     {# ---------- Spiele ---------- #}
     <section class="card">
-        <h2 class="card__title">Spiele <span class="card__hint">am ⠿ ziehen zum Sortieren</span></h2>
+        <h2 class="card__title">Spiele <span class="card__hint">sortiert wie die Spielauswahl (nach Punkten) · bei gleichen Punkten am ⠿ ziehen</span></h2>
         <div class="picker" id="picker"></div>
         <ol class="games" id="games"></ol>
 
@@ -187,7 +187,11 @@
                     <label class="field">Punkte für den Sieg <input class="linput" name="points" type="number" min="1" value="3"></label>
                     <label class="field">Spieler gesamt (leer = alle) <input class="linput" name="players" type="number" min="2" max="64" placeholder="8 → 4 pro Team"></label>
                 </div>
-                <label class="check"><input type="checkbox" name="balance"> ⚖️ Balance – Vielspieler bekommen ein Handicap</label>
+                <div class="form--row">
+                    <label class="check"><input type="checkbox" name="balance"> ⚖️ Balance – Handicap ab</label>
+                    <input class="linput linput--short" name="handicapHours" type="number" min="1" step="1" placeholder="Standard">
+                    <span class="unit">Stunden in diesem Spiel</span>
+                </div>
                 <button class="lbtn lbtn--primary" type="submit">Hinzufügen</button>
             </form>
         </details>
@@ -267,13 +271,13 @@
             <button class="lbtn lbtn--ghost" id="hcClear">Vom Spiel-Bildschirm nehmen</button>
         </div>
         <form class="form" id="hcForm">
-            <label class="form--row">Gilt für alle ab <input class="linput linput--short" type="number" name="hours" min="1" step="1" required> <span class="unit">Stunden im Spiel</span></label>
+            <label class="form--row">Standard: ab <input class="linput linput--short" type="number" name="hours" min="1" step="1" required> <span class="unit">Stunden – für Spiele ohne eigene Angabe</span></label>
             <label class="field">Pool – ein Handicap pro Zeile: Icon, Titel | Text
                 <textarea class="linput quiz-source" name="source" rows="9" spellcheck="false"></textarea>
             </label>
             <button class="lbtn lbtn--primary" type="submit">Speichern</button>
         </form>
-        <p class="hint">Bei Spielen mit ⚖️ Balance gibt's in „Spiele“ den Knopf „⚖️ Handicap drehen“: ein Band wie bei einer CS:GO-Kiste zieht eins aus dem Pool – das spielen alle, die so viele Stunden im Spiel haben.</p>
+        <p class="hint">Bei Spielen mit ⚖️ Balance gibt's in „Spiele“ den Knopf „⚖️ Handicap drehen“: ein Band wie bei einer CS:GO-Kiste zieht eins aus dem Pool – das spielen alle, die mindestens so viele Stunden in dem Spiel haben. Die Stunden-Grenze stellst du beim Spiel unter „Bearbeiten“ ein (200 h Stronghold sind viel, 200 h Counter-Strike nicht).</p>
     </section>
 
     {# ---------- Teams ---------- #}

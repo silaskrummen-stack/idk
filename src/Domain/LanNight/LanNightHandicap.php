@@ -73,12 +73,13 @@ final class LanNightHandicap
                     throw new \InvalidArgumentException('Der Handicap-Pool ist leer');
                 }
                 $pick = random_int(0, count($h['mods']) - 1);
+                $hours = (int) ($game['handicapHours'] ?? 0) ?: $h['hours'];   // eigene Grenze des Spiels, sonst Standard
                 $h['spin'] = [
                     'id' => bin2hex(random_bytes(6)),
                     'at' => microtime(true) + self::LEAD,
                     'gameId' => $game['id'],
                     'game' => $game['name'],
-                    'hours' => $h['hours'],
+                    'hours' => $hours,
                     'strip' => self::strip($h['mods'], $pick),
                     'stop' => self::STOP,
                     'jitter' => random_int(-38, 38) / 100,   // wo auf der Karte die Linie stehen bleibt (knapp ist spannender)
