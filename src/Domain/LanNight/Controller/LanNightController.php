@@ -6,6 +6,7 @@ use App\Domain\LanNight\LanNightAwards;
 use App\Domain\LanNight\LanNightCameo;
 use App\Domain\LanNight\LanNightGuess;
 use App\Domain\LanNight\LanNightPrice;
+use App\Domain\LanNight\LanNightTug;
 use App\Domain\LanNight\LanNightQuiz;
 use App\Domain\LanNight\LanNightStore;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -154,6 +155,22 @@ class LanNightController extends AbstractController
         return $this->stateResponse($state);
     }
 
+    /** Tauziehen: ein Handy (oder eine Maus) meldet seine Taps – ohne Login, nur in der laufenden Runde. */
+    #[Route('/lan-night/api/tug', name: 'lan_tug', methods: ['POST'])]
+    public function tug(Request $request): JsonResponse
+    {
+        $body = json_decode($request->getContent(), true);
+        if ($request->getContentTypeFormat() !== 'json' || !is_array($body)) {
+            return $this->json(['error' => 'Ungültige Anfrage'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            return $this->json($this->store->tugTap($body), headers: ['Cache-Control' => 'no-store']);
+        } catch (\InvalidArgumentException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
     /** Bild für Guess the Price – erst, wenn der Gegenstand dran ist (die Spielleitung darf alle sehen). */
     #[Route('/lan-night/price-image/{item}', name: 'lan_price_image', requirements: ['item' => '\d+'], methods: ['GET'])]
     public function priceImage(int $item): Response
@@ -241,12 +258,14 @@ class LanNightController extends AbstractController
             $state['quiz'] = LanNightQuiz::adminView($state['quiz']);
             $state['guess'] = LanNightGuess::adminView($state['guess'], $this->store->guessCounts($state));
             $state['price'] = LanNightPrice::adminView($state['price'], $this->store->priceImages($state));
+            $state['tug'] = LanNightTug::adminView($state['tug'], $this->store->tugTaps());
             $state['displaySeenAt'] = $this->store->displaySeenAt();
         } else {
             $state['awards'] = LanNightAwards::publicView($state, $voter);
             $state['quiz'] = LanNightQuiz::publicView($state['quiz']);
             $state['guess'] = LanNightGuess::publicView($state['guess'], $this->store->guessCounts($state));
             $state['price'] = LanNightPrice::publicView($state['price'], $this->store->priceImages($state));
+            $state['tug'] = LanNightTug::publicView($state['tug'], $this->store->tugTaps());
             // Einrichtung (evtl. mit Server-Passwörtern) bleibt bei der Spielleitung
             $state['games'] = array_map(fn (array $g) => array_diff_key($g, ['setup' => true]), $state['games']);
         }

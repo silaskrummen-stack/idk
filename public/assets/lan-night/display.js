@@ -635,13 +635,14 @@
     if (s.screen === 'quiz' && s.quiz.phase === 'question') return { endsAt: s.quiz.endsAt, seconds: s.quiz.seconds, beeps: false };
     if (s.screen === 'guess' && s.guess.phase === 'picture') return { endsAt: s.guess.endsAt, seconds: s.guess.seconds, beeps: true };
     if (s.screen === 'price' && s.price.phase === 'item') return { endsAt: s.price.endsAt, seconds: s.price.seconds, beeps: false };
+    if (s.screen === 'tug' && s.tug?.phase === 'pull' && now() >= s.tug.startAt) return { endsAt: s.tug.endsAt, seconds: s.tug.seconds, beeps: false };
     return null;
   }
   // Runde + Phase + wer schon getippt hat – daran erkennt der Bildschirm Einloggen und Auflösen
   function sndSnapshot(s) {
-    const g = s.screen === 'quiz' ? s.quiz : s.screen === 'guess' ? s.guess : s.screen === 'price' ? s.price : null;
+    const g = s.screen === 'quiz' ? s.quiz : s.screen === 'guess' ? s.guess : s.screen === 'price' ? s.price : s.screen === 'tug' ? s.tug : null;
     if (!g) return { screen: s.screen };
-    const round = s.screen === 'quiz' ? g.index : s.screen === 'guess' ? `${g.game}.${g.picture}` : g.item;
+    const round = s.screen === 'quiz' ? g.index : s.screen === 'guess' ? `${g.game}.${g.picture}` : s.screen === 'tug' ? g.round : g.item;
     return { screen: s.screen, round, phase: g.phase, locked: [...(g.locked || [false, false])] };
   }
 
@@ -703,6 +704,19 @@
       }
     }
 
+    // 3b) Tauziehen: Countdown-Piepen 3-2-1 und ein hoher Ton + Schlag beim Start (auf die Audio-Uhr vorausgeplant)
+    const tg = s.tug;
+    if (live && s.screen === 'tug' && tg?.phase === 'pull' && tg.startAt) {
+      [3, 2, 1, 0].forEach((k) => {
+        const at = tg.startAt - k, key = `tug${tg.roundId}#${k}`;
+        if (Math.abs(now() - at) < 0.15 && !sndPlayed.has(key)) {
+          sndPlayed.add(key);
+          if (k) beep(ctxAt(at), 660, 0.22);
+          else { beep(ctxAt(at), 1320, 0.25); playSfx('hit', { at: ctxAt(at), gain: 0.8 }); }
+        }
+      });
+    }
+
     // 4) Ereignisse: Team loggt ein, Auflösung
     const cur = sndSnapshot(s), prev = sndPrev;
     sndPrev = cur;
@@ -717,6 +731,10 @@
     if (s.screen === 'quiz' && cur.phase === 'reveal') {
       const right = s.quiz.answers.some((a) => a !== null && a === s.quiz.correct);
       playSfx(right ? 'quizCorrect' : 'quizWrong');
+    } else if (s.screen === 'tug' && cur.phase === 'result') {
+      playSfx(s.tug.lastWinner === 'draw' ? 'quizWrong' : 'quizCorrect');
+    } else if (s.screen === 'tug' && cur.phase === 'done') {
+      playSfx('fanfare');
     } else if (s.screen === 'guess' && cur.phase === 'shown' && s.guess.guesses.some((g) => g?.correct)) {
       playSfx('guessSuccess', { at: after });
     }
@@ -1181,6 +1199,7 @@
     renderQuizTimer(s);
     renderGuessTimer(s);
     renderPriceTimer(s);
+    renderTugTimer(s);
 
     const pill = $('timerPill');
     pill.hidden = !t || !!big || s.screen === 'finale';
@@ -1439,6 +1458,131 @@
       el.className = 'quiz-timer is-locked';
       bar.style.transform = 'scaleX(0)';
     }
+  }
+
+  // ---------- Tauziehen ----------
+  // Seil-Position = Vorsprung in Taps pro Spieler: (a − b) / (a + b), verstärkt (TUG_GAIN), höchstens ±TUG_SPAN vw zur Seite.
+  // Bewegt wird nur per transform (macht die Grafikkarte), CSS glättet die Sprünge zwischen den Abfragen.
+  const TUG_SPAN = 32, TUG_GAIN = 2.5;   // 25 % Vorsprung = Seil ganz drüben
+  let tugFx = null;   // Runde, für die das Sieger-Konfetti schon lief
+
+  function tugShift(avg) {
+    const [a, b] = avg || [0, 0];
+    return a + b > 0 ? -Math.max(-1, Math.min(1, ((a - b) / (a + b)) * TUG_GAIN)) * TUG_SPAN : 0;
+  }
+
+  function renderTug(s) {
+    const g = s.tug;
+    if (!g) return;
+    const playing = ['pull', 'result'].includes(g.phase);
+    $('tugIntro').hidden = g.phase !== 'intro';
+    $('tugPlay').hidden = !playing;
+    $('tugDone').hidden = g.phase !== 'done';
+
+    if (g.phase === 'intro') {
+      setHTML($('tugIntro'), `
+        <div class="quiz-intro">
+          <div>
+            <p class="eyebrow">Neue Runde</p>
+            <h1 class="quiz-title">Tauziehen</h1>
+            <p class="quiz-rules">Alle tippen gleichzeitig so schnell sie können – am Handy mit allen Fingern oder am Laptop mit der Maus.
+              Das Seil rutscht zu dem Team, das pro Spieler mehr tippt. Wer am Ende vorne liegt, gewinnt die Runde.</p>
+            <div class="quiz-meta">
+              <span>Best of ${g.rounds}</span>
+              <span>${g.seconds} Sekunden pro Runde</span>
+              <span>Handy oder Maus</span>
+              <span>Sieger-Team bekommt ${g.points} ${g.points === 1 ? 'Punkt' : 'Punkte'}</span>
+            </div>
+          </div>
+          <div class="qr">
+            <div class="qr__code">${qrSvg()}</div>
+            <p class="qr__hint">Handy raus! Scannen &amp; Team wählen</p>
+            <p class="qr__url">${esc(shortUrl)}</p>
+          </div>
+        </div>`);
+      return;
+    }
+
+    if (g.phase === 'done') {
+      const [a, b] = g.wins;
+      const half = Math.ceil(g.points / 2);
+      const verdict = a === b
+        ? (a ? `Gleichstand! Beide Teams +${half}` : 'Gleichstand!')
+        : `${esc(s.teams[a > b ? 0 : 1].name)} gewinnt das Tauziehen! +${g.points} ${g.points === 1 ? 'Punkt' : 'Punkte'}`;
+      setHTML($('tugDone'), `
+        <p class="eyebrow">Tauziehen – Ergebnis</p>
+        <div class="quiz-done__teams">
+          ${s.teams.map((t, i) => `
+            <div class="quiz-done__team" ${teamStyle(t)}>
+              ${esc(t.name)}
+              <span class="quiz-done__num">${g.wins[i]}</span>
+              <span class="quiz-done__label">Runden gewonnen</span>
+            </div>`).join('')}
+        </div>
+        <p class="quiz-done__verdict">${verdict}</p>`);
+      return;
+    }
+    if (!playing) return;
+
+    const data = g.phase === 'pull' ? g.live : g.last;
+    const avg = data ? data.avg : [0, 0], players = data ? data.players : [0, 0];
+    $('tugLabel').textContent = `Runde ${g.round + 1} · Best of ${g.rounds}`;
+    s.teams.forEach((t, i) => {
+      const dots = '●'.repeat(g.wins[i]) + '○'.repeat(Math.max(0, g.needed - g.wins[i]));
+      const el = $('tugTeam' + i);
+      setVar(el, 'c', t.color);
+      setHTML(el, `
+        <span class="tug__name">${esc(t.name)}</span>
+        <span class="tug__avg">${avg[i].toLocaleString('de-DE', { maximumFractionDigits: 1 })}</span>
+        <span class="tug__sub">Taps pro Kopf · ${players[i]} ${players[i] === 1 ? 'Spieler' : 'Spieler'}</span>
+        <span class="tug__wins">${dots}</span>`);
+      setVar($('tugZone' + i), 'c', t.color);
+    });
+    $('tugRope').style.transform = `translateX(${tugShift(avg).toFixed(2)}vw)`;
+
+    // Runde entschieden → Siegerseite leuchtet, einmal Konfetti
+    const w = g.phase === 'result' ? g.lastWinner : null;
+    $('tugZone0').classList.toggle('is-win', w === 0);
+    $('tugZone1').classList.toggle('is-win', w === 1);
+    if (g.phase === 'result' && tugFx !== g.round && now() - (g.endsAt || 0) < 10) {
+      tugFx = g.round;
+      if (w !== 'draw') burst(s.teams[w].color, document.querySelector('.screen--tug'));
+    }
+    renderTugTimer(s);
+  }
+
+  // Countdown 3-2-1, „ZIEH!“, Restzeit – läuft mit renderTimers() alle 250 ms
+  function renderTugTimer(s) {
+    const g = s.tug, el = $('tugTimer'), big = $('tugBig');
+    if (s.screen !== 'tug' || !g || !['pull', 'result'].includes(g.phase)) return;
+    const n = now();
+    let text = '', bigText = '', cls = 'quiz-timer';
+    if (g.phase === 'pull' && n < g.startAt) {
+      bigText = String(Math.ceil(g.startAt - n));
+    } else if (g.phase === 'pull' && n < g.endsAt) {
+      const left = g.endsAt - n;
+      text = Math.ceil(left);
+      if (left <= 5) cls += ' is-low';
+      if (n - g.startAt < 0.9) bigText = 'ZIEH!';
+    } else if (g.phase === 'pull') {
+      text = 'Stopp!';
+      cls += ' is-locked';
+    } else {
+      const w = g.lastWinner;
+      text = 'Runde vorbei';
+      cls += ' is-locked';
+      bigText = w === 'draw' ? 'Unentschieden!' : `${s.teams[w].name} gewinnt Runde ${g.round + 1}!`;   // textContent – kein esc nötig
+    }
+    el.textContent = text;
+    el.className = cls;
+    if (big._t !== bigText) {
+      big._t = bigText;
+      big.textContent = bigText;
+      big.classList.remove('is-pop'); void big.offsetWidth; if (bigText) big.classList.add('is-pop');
+    }
+    const w = g.phase === 'result' ? g.lastWinner : null;
+    big.style.color = w === 0 || w === 1 ? s.teams[w].color : '';
+    big.classList.toggle('is-text', bigText.length > 6);   // Sätze kleiner als 3-2-1
   }
 
   // ---------- Guess the Price ----------
@@ -1748,7 +1892,7 @@
     shownScreen = screen;
 
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('is-active', el.dataset.screen === screen));
-    $('topbar').classList.toggle('is-hidden', ['title', 'pick', 'promo', 'finale', 'quiz', 'guess', 'price', 'awards'].includes(screen));
+    $('topbar').classList.toggle('is-hidden', ['title', 'pick', 'promo', 'finale', 'quiz', 'guess', 'price', 'tug', 'awards'].includes(screen));
 
     renderTitle(s);
     renderPromo(s);
@@ -1758,6 +1902,7 @@
     renderQuiz(s);
     renderGuess(s);
     renderPrice(s);
+    renderTug(s);
     renderAwards(s);
     if (s.screen === 'finale') renderFinale(s);
     else document.querySelector('.screen--finale').classList.remove('is-revealed');
@@ -1780,9 +1925,11 @@
         offset = s.serverTime - Date.now() / 1000;
         if (BEAMER) s.teams = s.teams.map((t) => Object.assign({}, t, { color: beam(t.color) }));
         if (!state || s.updatedAt !== state.updatedAt) { state = s; render(s); }
+        else if (s.tug?.phase === 'pull' && s.screen === 'tug') { state = s; renderTug(s); }   // Taps ändern den Stand nicht
       }
     } catch (e) { /* kurz offline – nächster Versuch */ }
-    setTimeout(poll, state?.screen === 'awards' ? 250 : ['quiz', 'guess', 'price'].includes(state?.screen) ? 400 : 1000);
+    setTimeout(poll, state?.screen === 'awards' || (state?.screen === 'tug' && state.tug?.phase === 'pull') ? 250
+      : ['quiz', 'guess', 'price', 'tug'].includes(state?.screen) ? 400 : 1000);
   }
 
   setInterval(renderTimers, 250);

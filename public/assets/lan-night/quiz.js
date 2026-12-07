@@ -32,14 +32,14 @@
   const now = () => Date.now() / 1000 + offset;
 
   function show(id) {
-    ['viewTeam', 'viewWait', 'viewQuestion', 'viewAwards', 'viewGuess', 'viewPrice'].forEach((v) => { $(v).hidden = v !== id; });
+    ['viewTeam', 'viewWait', 'viewQuestion', 'viewAwards', 'viewGuess', 'viewPrice', 'viewTug'].forEach((v) => { $(v).hidden = v !== id; });
   }
 
   function render() {
     const s = state;
     if (!s) return;
     const q = s.quiz;
-    $('title').textContent = q.title || s.title;
+    $('title').textContent = s.screen === 'tug' || s.tug?.phase === 'pull' ? s.title : (q.title || s.title);
 
     const t = team !== null ? s.teams[team] : null;
     $('myTeam').hidden = !t;
@@ -65,6 +65,12 @@
         <button style="--c:${esc(tm.color)}" data-team="${i}">${esc(tm.name)}
           ${tm.members.length ? `<small>${tm.members.map(esc).join(', ')}</small>` : ''}</button>`).join('');
       if ($('teamPick')._html !== html) { $('teamPick')._html = html; $('teamPick').innerHTML = html; }
+      return;
+    }
+
+    // Tauziehen, wenn es auf dem Bildschirm ist (oder gerade eine Runde läuft)
+    if (s.screen === 'tug' || s.tug?.phase === 'pull') {
+      renderTug(s, t);
       return;
     }
 
@@ -397,6 +403,7 @@
   });
 
   function tick() {
+    tugTick();
     const pr = state?.price;
     if (pr && pr.phase === 'item' && !$('viewPrice').hidden) {
       const left = Math.max(0, pr.endsAt - now());
@@ -495,6 +502,89 @@
     render();
   });
 
+  // ---------- Tauziehen ----------
+  // Jeder Finger und jeder Mausklick zählt (pointerdown). Geschickt wird nicht jeder Tap, sondern alle 250 ms die
+  // Gesamtzahl – geht eine Nachricht verloren, bringt die nächste alles mit. Wie viel pro Sekunde zählt, begrenzt der
+  // Server (gleich für alle, auch gegen Auto-Klicker).
+  let tug = { round: null, count: 0, sent: 0, busy: false };
+  const fmtNum = (v) => Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+  function renderTug(s) {
+    show('viewTug');
+    const g = s.tug;
+    if (g.roundId && g.roundId !== tug.round) tug = { round: g.roundId, count: 0, sent: 0, busy: false };
+    $('tNum').textContent = g.round >= 0 ? `Tauziehen · Runde ${g.round + 1} · Best of ${g.rounds}` : 'Tauziehen';
+    tugTick();
+  }
+
+  function tugTick() {
+    const g = state?.tug;
+    if (!g || $('viewTug').hidden) return;
+    const n = now();
+    const live = g.phase === 'pull' && g.roundId === tug.round;
+    let label, note = '', on = false;
+    if (live && n < g.startAt) {
+      label = Math.ceil(g.startAt - n);
+      note = 'Finger bereit …';
+    } else if (live && n <= g.endsAt) {
+      label = 'ZIEH!';
+      on = true;
+      note = 'So schnell tippen, wie du kannst!';
+    } else if (g.phase === 'pull') {
+      label = 'Stopp!';
+      note = 'Wird ausgewertet …';
+    } else if (g.phase === 'result' && g.last) {
+      const w = g.lastWinner, ours = g.last.avg[team], theirs = g.last.avg[1 - team];
+      label = w === 'draw' ? '🤝' : w === team ? '💪' : '😵';
+      note = `${w === 'draw' ? 'Unentschieden!' : w === team ? '<b>Runde gewonnen!</b>' : 'Runde verloren.'}<br>`
+        + `Ihr: ${fmtNum(ours)} Taps pro Kopf · Die anderen: ${fmtNum(theirs)}`;
+    } else if (g.phase === 'done') {
+      const [a, b] = [g.wins[team], g.wins[1 - team]];
+      label = a > b ? '🏆' : a === b ? '🤝' : '💪';
+      note = `${a > b ? '<b>Ihr habt das Tauziehen gewonnen!</b>' : a === b ? 'Gleichstand!' : 'Knapp verloren!'}<br>Runden ${a} : ${b}`;
+    } else {
+      label = 'Bereit?';
+      note = 'Wenn die Runde startet: so schnell tippen wie möglich.';
+    }
+    if ($('tLabel')._v !== String(label)) { $('tLabel')._v = String(label); $('tLabel').textContent = label; }
+    $('tNote').innerHTML = note;
+    $('tTimer').textContent = on ? Math.ceil(g.endsAt - n) : '';
+    $('tBtn').classList.toggle('is-on', on);
+    $('tCount').textContent = live && tug.count ? `${tug.count} Taps` : '';
+    const t = state.teams[team];
+    if (t) $('tBtn').style.setProperty('--c', t.color);
+  }
+
+  $('tBtn').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const g = state?.tug, n = now();
+    if (!g || g.phase !== 'pull' || g.roundId !== tug.round || n < g.startAt || n > g.endsAt) return;
+    tug.count++;
+    $('tCount').textContent = `${tug.count} Taps`;
+    const b = $('tBtn');
+    b.classList.remove('is-hit'); void b.offsetWidth; b.classList.add('is-hit');
+  });
+  ['contextmenu', 'dblclick', 'touchstart', 'touchmove', 'gesturestart'].forEach((ev) =>
+    $('tBtn').addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+
+  async function tugSend() {
+    const g = state?.tug;
+    if (tug.busy || team === null || !g || g.phase !== 'pull' || g.roundId !== tug.round) return;
+    if (tug.count === tug.sent || now() > g.endsAt + 1.3) return;
+    tug.busy = true;
+    const count = tug.count;
+    try {
+      const res = await fetch('/lan-night/api/tug', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device: voter, team, round: g.roundId, count }),
+      });
+      if (res.ok) tug.sent = count;   // sonst beim nächsten Mal nochmal (die Zahl ist ja eine Summe)
+    } catch (err) { /* nächster Versuch in 250 ms */ }
+    tug.busy = false;
+  }
+  setInterval(tugSend, 250);
+
   // ---------- Abfrage ----------
   function apply(s) {
     offset = s.serverTime - Date.now() / 1000;
@@ -507,7 +597,7 @@
       if (res.ok) { apply(await res.json()); render(); }
     } catch (e) { /* nächster Versuch */ }
     const live = ['question', 'locked'].includes(state?.quiz?.phase) || ['picture', 'shown'].includes(state?.guess?.phase)
-      || ['item', 'locked'].includes(state?.price?.phase);
+      || ['item', 'locked'].includes(state?.price?.phase) || state?.tug?.phase === 'pull' || state?.screen === 'tug';
     setTimeout(poll, live ? 500 : 1000);
   }
 

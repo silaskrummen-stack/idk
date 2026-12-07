@@ -13,9 +13,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class LanNightStore
 {
-    public const SCREENS = ['title', 'scoreboard', 'pick', 'game', 'pause', 'quiz', 'guess', 'price', 'awards', 'finale', 'promo'];
+    public const SCREENS = ['title', 'scoreboard', 'pick', 'game', 'pause', 'quiz', 'guess', 'price', 'tug', 'awards', 'finale', 'promo'];
     /** Spiele, deren Punkte aus einem eigenen Segment kommen (Quiz, Guess the Game, Guess the Price) */
-    public const SEGMENTS = ['quiz', 'guess', 'price'];
+    public const SEGMENTS = ['quiz', 'guess', 'price', 'tug'];
     private const MAX_GAMES = 60;
     /** Einrichtungs-Anleitung pro Spiel (mehrzeilig, nur für die Spielleitung) */
     private const SETUP_MAX = 2000;
@@ -140,7 +140,7 @@ final class LanNightStore
         $state = self::normalize(json_decode($raw ?: '', true) ?: self::defaultState());
 
         // Quiz / Guess the Game müssen von selbst weiter (Zeit um, beide Teams drin, …) → einmal schreibend
-        if (LanNightQuiz::needsAdvance($state) || LanNightGuess::needsAdvance($state) || LanNightPrice::needsAdvance($state)) {
+        if (LanNightQuiz::needsAdvance($state) || LanNightGuess::needsAdvance($state) || LanNightPrice::needsAdvance($state) || LanNightTug::needsAdvance($state)) {
             return $this->update(fn (array $s) => $s);
         }
 
@@ -160,6 +160,7 @@ final class LanNightStore
             $state = is_array($state) ? $state : self::defaultState();
             $state = LanNightQuiz::advance(self::normalize($state));
             $state = LanNightPrice::advance(LanNightGuess::advance($state, $this->guessCounts($state)));
+            $state = LanNightTug::advance($state, $this->tugTaps());
             $state = self::normalize($change($state));
             // Nach der Änderung nochmal: z. B. haben jetzt beide Teams getippt → sofort zeigen
             $state = LanNightPrice::advance(LanNightGuess::advance($state, $this->guessCounts($state)));
@@ -219,6 +220,53 @@ final class LanNightStore
         return $this->update(fn (array $s) => LanNightGuess::submit($s, $in));
     }
 
+    /**
+     * Tauziehen: Tap-Stand eines Handys (öffentlich, bis zu 4× pro Sekunde je Gerät). Schreibt NICHT den großen
+     * Spielstand, sondern nur die kleine Tap-Datei – unter eigenem Lock. Gibt die Live-Summen zurück.
+     */
+    public function tugTap(array $in): array
+    {
+        $state = $this->read();
+        if (!is_dir($this->dir)) {
+            mkdir($this->dir, 0775, true);
+        }
+        $fh = fopen($this->dir . '/tug.json', 'c+');
+        flock($fh, LOCK_EX);
+        try {
+            $taps = json_decode(stream_get_contents($fh) ?: '', true);
+            $taps = LanNightTug::tap($state, is_array($taps) ? $taps : [], $in);
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, json_encode($taps));
+            fflush($fh);
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+
+        return [
+            'count' => $taps['devices'][(string) $in['device']]['count'] ?? 0,
+            'live' => LanNightTug::totals($taps, $state['tug']['roundId']),
+            'serverTime' => microtime(true),
+        ];
+    }
+
+    /** Taps der laufenden Tauzieh-Runde (kleine eigene Datei) */
+    public function tugTaps(): array
+    {
+        $file = $this->dir . '/tug.json';
+        if (!is_file($file)) {
+            return [];
+        }
+        $fh = fopen($file, 'r');
+        flock($fh, LOCK_SH);
+        $raw = stream_get_contents($fh);
+        flock($fh, LOCK_UN);
+        fclose($fh);
+
+        return json_decode($raw ?: '', true) ?: [];
+    }
+
     /** Preis-Tipp für "Guess the Price" vom Handy (öffentlich). */
     public function priceSubmit(array $in): array
     {
@@ -230,6 +278,7 @@ final class LanNightStore
     {
         $s = LanNightCameo::normalize(LanNightAwards::normalize(LanNightPrice::normalize(LanNightGuess::normalize(LanNightQuiz::normalize($s)))));
         $s = LanNightHandicap::normalize($s);
+        $s = LanNightTug::normalize($s);
         $s['pickOverride'] ??= null;
         $s['target'] ??= 40;   // Siegbedingung: wer zuerst so viele Punkte hat
         $s['slots'] ??= null;
@@ -274,6 +323,7 @@ final class LanNightStore
             str_contains($n, 'guess the game') || str_contains($n, 'errate das spiel') => 'guess',
             str_contains($n, 'guess the price') || str_contains($n, 'errate den preis') => 'price',
             str_contains($n, 'quiz') => 'quiz',
+            str_contains($n, 'tauziehen') || str_contains($n, 'tug of war') => 'tug',
             default => null,
         };
     }
@@ -294,6 +344,9 @@ final class LanNightStore
         }
         if (str_starts_with($action, 'price.')) {
             return self::pointsFromSegment(LanNightPrice::apply($s, $action, $in, $this->priceImages($s)), 'price');
+        }
+        if (str_starts_with($action, 'tug.')) {
+            return self::pointsFromSegment(LanNightTug::apply($s, $action, $in), 'tug');
         }
         if (str_starts_with($action, 'cameo.')) {
             return LanNightCameo::apply($s, $action, $in, $this->cameoLineCounts());
@@ -635,6 +688,7 @@ final class LanNightStore
                 $s = LanNightAwards::apply($s, 'awards.reset', []);
                 $s = LanNightGuess::apply($s, 'guess.reset', [], []);
                 $s = LanNightPrice::apply($s, 'price.reset', [], []);
+                $s = LanNightTug::apply($s, 'tug.reset', []);
                 $s['log'] = [];
                 $s['flash'] = null;
                 $s['timer'] = null;
@@ -779,7 +833,7 @@ final class LanNightStore
     private function notSegment(array $g): void
     {
         if ($g['segment'] ?? null) {
-            $label = ['quiz' => 'Quiz', 'guess' => 'Guess the Game', 'price' => 'Guess the Price'][$g['segment']];
+            $label = ['quiz' => 'Quiz', 'guess' => 'Guess the Game', 'price' => 'Guess the Price', 'tug' => 'Tauziehen'][$g['segment']];
             throw new \InvalidArgumentException(sprintf('Die Punkte für „%s“ kommen aus dem %s-Reiter', $g['name'], $label));
         }
     }

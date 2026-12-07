@@ -66,10 +66,11 @@
     renderQuiz();
     renderGuess();
     renderPrice();
+    renderTug();
     renderAwards();
     renderLive();
     if (first || own) renderTeams();
-    if (first) { fillSettings(); fillQuizForm(); fillAwardsForm(); fillGuessForm(); fillPriceForm(); fillHandicapForm(); }
+    if (first) { fillSettings(); fillQuizForm(); fillAwardsForm(); fillGuessForm(); fillPriceForm(); fillHandicapForm(); fillTugForm(); }
   }
 
   // Liegt der Fokus in diesem Bereich, wird er nicht neu gezeichnet (sonst ist die Eingabe weg)
@@ -263,7 +264,7 @@
   // ---------- Segment-Reiter ----------
   // Immer nur ein Segment sichtbar. Wechselt der Bildschirm zu einem Segment, springt der Reiter mit;
   // danach darf man trotzdem in andere Reiter schauen (z. B. das nächste Segment vorbereiten).
-  const SEGMENTS = ['quiz', 'guess', 'price', 'awards'];
+  const SEGMENTS = ['quiz', 'guess', 'price', 'tug', 'awards'];
   let tab = (() => { try { return localStorage.getItem('lan_admin_tab'); } catch (e) { return null; } })();
   if (!SEGMENTS.includes(tab)) tab = 'quiz';
   let lastScreen = null;
@@ -463,6 +464,79 @@
 
   $('ggReset').addEventListener('click', () => {
     if (confirm('Guess the Game zurücksetzen? Ergebnisse und Sieg-Punkte werden gelöscht.')) send('guess.reset');
+  });
+
+  // ---------- Tauziehen ----------
+  const TUG_PHASES = { intro: 'Startbild', pull: 'Runde läuft', result: 'Runde vorbei', done: 'Ergebnis' };
+  const num = (v) => Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+  function renderTug() {
+    const g = state.tug, onScreen = state.screen === 'tug';
+    const pulling = g.phase === 'pull';
+    const decided = g.wins[0] >= g.needed || g.wins[1] >= g.needed;
+    const more = g.round + 1 < g.rounds && !decided;
+    const btn = (act, label, cls = '') => `<button class="lbtn ${cls}" data-tug="${act}">${label}</button>`;
+    const btns = [];
+    if (!onScreen) btns.push(btn('tug.open', 'Auf den Bildschirm', 'lbtn--primary'));
+    if (pulling) btns.push(btn('tug.stop', 'Runde sofort beenden'));
+    if (!pulling && g.phase !== 'done' && (more || g.round < 0)) btns.push(btn('tug.start', `▶ Runde ${g.round + 2} starten`, onScreen ? 'lbtn--mint' : ''));
+    if (!pulling && g.round >= 0 && g.phase !== 'done') btns.push(btn('tug.done', 'Ergebnis zeigen', !more ? 'lbtn--primary' : ''));
+    if (g.phase === 'done') btns.push(btn('tug.start', 'Noch eine Runde (Ergebnis wird zurückgenommen)', 'lbtn--ghost'));
+    if (onScreen) btns.push(btn('tug.close', pulling ? 'Abbrechen & zurück zum Punktestand' : 'Zurück zum Punktestand', 'lbtn--ghost'));
+    $('tugCtl').innerHTML = btns.join('');
+
+    // Live: wie viele Taps und Spieler gerade drin sind
+    const live = pulling ? g.live : null;
+    $('tugNow').innerHTML = live ? state.teams.map((t, i) => `
+      <p class="tug-now__team" style="--c:${esc(t.color)}"><b>${esc(t.name)}</b>
+        ${live.players[i]} ${live.players[i] === 1 ? 'Spieler' : 'Spieler'} · ${live.taps[i]} Taps · <b>${num(live.avg[i])}</b> pro Kopf</p>`).join('') : '';
+
+    if (busy($('tugRounds'))) return;
+    $('tugRounds').innerHTML = (g.results || []).map((r, i) => {
+      const w = g.played[i].winner;
+      const name = (x) => (x === 'draw' ? 'unentschieden' : esc(state.teams[x].name));
+      return `
+        <div class="gg-row" style="grid-template-columns: 1fr auto">
+          <span class="gg-row__name">Runde ${i + 1}
+            <span class="gg-row__count">${state.teams.map((t, k) => `${esc(t.name)} ${num(r.avg[k])} (${r.players[k]} Sp.)`).join(' · ')}</span></span>
+          <select data-tug-set="${i}" title="Wer hat die Runde gewonnen?">
+            <option value="auto" ${r.override === null ? 'selected' : ''}>automatisch${r.override === null ? ` (${name(w)})` : ''}</option>
+            <option value="0" ${r.override === '0' ? 'selected' : ''}>${esc(state.teams[0].name)}</option>
+            <option value="1" ${r.override === '1' ? 'selected' : ''}>${esc(state.teams[1].name)}</option>
+            <option value="draw" ${r.override === 'draw' ? 'selected' : ''}>unentschieden</option>
+          </select>
+        </div>`;
+    }).join('') + `<p class="quiz-now__tally">Runden: ${state.teams.map((t, i) => `${esc(t.name)} ${g.wins[i]}`).join(' · ')} · Best of ${g.rounds}${decided ? ' · entschieden' : ''}</p>`;
+  }
+
+  $('tugCtl').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tug]');
+    if (b) send(b.dataset.tug);
+  });
+
+  $('tugRounds').addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-tug-set]');
+    if (!sel) return;
+    sel.blur();
+    send('tug.set', { round: Number(sel.dataset.tugSet), winner: sel.value });
+  });
+
+  function fillTugForm() {
+    const f = $('tugForm'), g = state.tug;
+    f.seconds.value = g.seconds;
+    f.rounds.value = g.rounds;
+    f.points.value = g.points;
+  }
+
+  $('tugForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const ok = await send('tug.config', { seconds: Number(f.seconds.value), rounds: Number(f.rounds.value), points: Number(f.points.value) });
+    if (ok) { fillTugForm(); toast('Gespeichert', true); }
+  });
+
+  $('tugReset').addEventListener('click', () => {
+    if (confirm('Tauziehen zurücksetzen? Alle Runden und die Punkte dafür werden gelöscht.')) send('tug.reset');
   });
 
   // ---------- Guess the Price ----------
@@ -841,7 +915,7 @@
   $('games').addEventListener('pointercancel', endDrag);
 
   // ---------- Wer wählt das nächste Spiel? ----------
-  const SEGMENT_LABEL = { quiz: 'Quiz', guess: 'Guess the Game', price: 'Guess the Price' };
+  const SEGMENT_LABEL = { quiz: 'Quiz', guess: 'Guess the Game', price: 'Guess the Price', tug: 'Tauziehen' };
 
   function renderPicker() {
     const p = state.picker || {}, team = p.team === null || p.team === undefined ? null : state.teams[p.team];
@@ -909,6 +983,13 @@
       let live = gg.game >= 0 ? `${GG_PHASES[gg.phase]} · Spiel ${gg.game + 1}/${gg.games.length}` : GG_PHASES[gg.phase];
       if (gg.phase === 'picture') live += ` · Bild ${gg.picture + 1} · ${Math.max(0, Math.ceil(gg.endsAt - (Date.now() / 1000 + offset)))} s`;
       $('ggLive').textContent = live;
+    }
+
+    const tg = state?.tug;
+    if (tg) {
+      let live = tg.round >= 0 ? `${TUG_PHASES[tg.phase]} · Runde ${tg.round + 1}/${tg.rounds}` : TUG_PHASES[tg.phase];
+      if (tg.phase === 'pull') live += ` · ${Math.max(0, Math.ceil(tg.endsAt - (Date.now() / 1000 + offset)))} s`;
+      $('tugLive').textContent = live;
     }
 
     const pr = state?.price;

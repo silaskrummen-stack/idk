@@ -48,6 +48,7 @@
             <button class="lbtn" data-screen="quiz">Quiz</button>
             <button class="lbtn" data-screen="guess">Guess the Game</button>
             <button class="lbtn" data-screen="price">Guess the Price</button>
+            <button class="lbtn" data-screen="tug">Tauziehen</button>
             <button class="lbtn" data-screen="awards">Awards</button>
             <button class="lbtn" data-screen="finale">Finale 🏆</button>
         </div>
@@ -59,6 +60,7 @@
             <button class="seg-tab" role="tab" data-tab="quiz">Quiz</button>
             <button class="seg-tab" role="tab" data-tab="guess">Guess the Game</button>
             <button class="seg-tab" role="tab" data-tab="price">Guess the Price</button>
+            <button class="seg-tab" role="tab" data-tab="tug">Tauziehen</button>
             <button class="seg-tab" role="tab" data-tab="awards">Awards</button>
         </div>
     </section>
@@ -140,6 +142,30 @@
             </form>
         </details>
         <p class="hint">Bilder: <code>lan-night-media/guess-the-price/1.png</code> bis <code>5.png</code> im Projekt (siehe LIESMICH.txt dort). Näher dran gewinnt die Runde, egal ob drüber oder drunter.</p>
+    </section>
+
+    {# ---------- Tauziehen ---------- #}
+    <section class="card card--quiz card--segment" data-segment="tug" hidden>
+        <h2 class="card__title">Tauziehen <span class="card__live" id="tugLive"></span></h2>
+        <div class="seg" id="tugCtl"></div>
+        <div class="tug-now" id="tugNow"></div>
+        <div class="gg-games" id="tugRounds"></div>
+
+        <details class="add">
+            <summary class="lbtn lbtn--ghost">Einstellungen</summary>
+            <form class="form" id="tugForm">
+                <div class="form__pair">
+                    <label class="field">Sekunden pro Runde <input class="linput" name="seconds" type="number" min="5" max="60"></label>
+                    <label class="field">Runden (Best of) <input class="linput" name="rounds" type="number" min="1" max="7"></label>
+                </div>
+                <label class="field">Punkte für den Sieg <input class="linput" name="points" type="number" min="0" max="50"></label>
+                <div class="seg">
+                    <button class="lbtn lbtn--primary" type="submit">Speichern</button>
+                    <button class="lbtn lbtn--danger" type="button" id="tugReset">Zurücksetzen</button>
+                </div>
+            </form>
+        </details>
+        <p class="hint">Alle Spieler machen mit: QR-Code wie beim Quiz, am Handy tippen oder am Laptop klicken. Gewertet wird der Schnitt pro Spieler, unterschiedlich große Teams sind also fair. Mehr als 12 Taps pro Sekunde und Gerät zählen nicht (gegen Auto-Klicker). Ein Spiel mit „Tauziehen“ oder „Tug of War“ im Namen wird mit diesem Reiter verknüpft.</p>
     </section>
 
     {# ---------- Awards ---------- #}

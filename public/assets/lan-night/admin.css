@@ -1067,3 +1067,22 @@
         max-height: 55vh;
     }
 }
+
+/* ----- Tauziehen ----- */
+.tug-now__team {
+    margin: 0;
+    padding: 6px 10px;
+    border-left: 3px solid var(--c);
+    border-radius: 6px;
+    background: var(--lan-bg-deep);
+}
+
+.tug-now__team b:first-child {
+    color: var(--c);
+    margin-right: 6px;
+}
+
+.tug-now {
+    display: grid;
+    gap: 6px;
+}

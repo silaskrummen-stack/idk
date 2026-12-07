@@ -124,6 +124,29 @@
 </section>
 
 {# ---------- Guess the Price ---------- #}
+{# Tauziehen: alle tippen auf dem Handy (oder klicken mit der Maus), das Seil rutscht zum stärkeren Team #}
+<section class="screen screen--tug" data-screen="tug">
+    <div id="tugIntro" hidden></div>
+    <div class="tug" id="tugPlay" hidden>
+        <div class="quiz-q__head">
+            <span class="eyebrow" id="tugLabel"></span>
+            <span class="quiz-timer" id="tugTimer"></span>
+        </div>
+        <div class="tug__teams">
+            <div class="tug__team" id="tugTeam0"></div>
+            <div class="tug__team tug__team--right" id="tugTeam1"></div>
+        </div>
+        <div class="tug__field" id="tugField">
+            <div class="tug__zone tug__zone--0" id="tugZone0"></div>
+            <div class="tug__zone tug__zone--1" id="tugZone1"></div>
+            <div class="tug__mid"></div>
+            <div class="tug__rope" id="tugRope"><span class="tug__knot"></span></div>
+        </div>
+        <p class="tug__big" id="tugBig"></p>
+    </div>
+    <div id="tugDone" hidden></div>
+</section>
+
 <section class="screen screen--price" data-screen="price">
     <div id="prIntro" hidden></div>
     <div class="pr" id="prPlay" hidden>

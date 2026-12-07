@@ -2760,3 +2760,144 @@ html.beamer {
 html.beamer .bg__grid::before {
     filter: brightness(1.8);
 }
+
+/* ---------- Tauziehen ---------- */
+.screen--tug {
+    justify-content: flex-start;
+    padding-top: 9vh;
+}
+
+.screen--tug > div {
+    width: 100%;
+}
+
+.tug {
+    display: flex;
+    flex-direction: column;
+    gap: 3vh;
+}
+
+.tug__teams {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2vh;
+}
+
+.tug__team {
+    display: grid;
+    justify-items: start;
+    gap: 0.4vh;
+    color: var(--c);
+}
+
+.tug__team--right {
+    justify-items: end;
+    text-align: right;
+}
+
+.tug__name {
+    font: 700 5vh var(--font-display);
+}
+
+.tug__avg {
+    font: 700 11vh/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--lan-text);
+    text-shadow: 0 0 4vh rgba(var(--c-rgb), 0.55);
+}
+
+.tug__sub {
+    font: 600 2.2vh var(--font-display);
+    color: var(--lan-text-muted);
+}
+
+.tug__wins {
+    font-size: 3.2vh;
+    letter-spacing: 0.4em;
+}
+
+.tug__field {
+    position: relative;
+    height: 26vh;
+    border-radius: 2vh;
+    overflow: hidden;
+    background: rgba(var(--lan-bg-deep-rgb), 0.6);
+    border: 0.3vh solid var(--lan-border);
+}
+
+/* Die beiden Hälften in Teamfarbe; die Siegerseite leuchtet nach der Runde */
+.tug__zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    opacity: 0.55;
+    transition: opacity 0.4s;
+}
+
+.tug__zone--0 {
+    left: 0;
+    background: linear-gradient(90deg, rgba(var(--c-rgb), 0.35), transparent);
+}
+
+.tug__zone--1 {
+    right: 0;
+    background: linear-gradient(270deg, rgba(var(--c-rgb), 0.35), transparent);
+}
+
+.tug__zone.is-win {
+    opacity: 1;
+}
+
+.tug__mid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 0.4vh dashed rgba(255, 255, 255, 0.45);
+}
+
+/* Das Seil: doppelt so breit wie das Feld, verschoben wird nur per transform */
+.tug__rope {
+    position: absolute;
+    top: 50%;
+    left: -50%;
+    width: 200%;
+    height: 3.6vh;
+    margin-top: -1.8vh;
+    border-radius: 99px;
+    background: repeating-linear-gradient(60deg, #e0ad66 0 1.4vh, #a8742f 1.4vh 2.8vh);
+    box-shadow: 0 0.8vh 2vh rgba(0, 0, 0, 0.45), inset 0 0.5vh 0 rgba(255, 255, 255, 0.18);
+    transition: transform 0.45s ease-out;
+    will-change: transform;
+}
+
+/* Rotes Band in der Seilmitte */
+.tug__knot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.6vh;
+    height: 13vh;
+    margin: -6.5vh 0 0 -0.8vh;
+    border-radius: 0.6vh;
+    background: var(--lan-red);
+    box-shadow: 0 0 2.4vh rgba(var(--lan-red-rgb), 0.8);
+}
+
+.tug__big {
+    margin: 0;
+    min-height: 13vh;
+    text-align: center;
+    font: 800 12vh/1 var(--font-display);
+    color: var(--lan-text);
+}
+
+.tug__big.is-text {
+    font-size: 7vh;
+    line-height: 13vh;
+}
+
+.tug__big.is-pop {
+    animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
