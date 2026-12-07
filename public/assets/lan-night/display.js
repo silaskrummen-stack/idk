@@ -278,6 +278,18 @@
   // Alle Spiele als Kacheln: offene neutral, gewonnene in Teamfarbe. Der Verlierer des letzten Spiels wählt.
   const pickStatus = new Map();   // Spiel → Status beim letzten Zeichnen (für die "gerade entschieden"-Animation)
 
+  // Werbe-Bildschirm: dieselben Kacheln wie die Spielauswahl (gleiche Reihenfolge), aber nur die Namen
+  function renderPromo(s) {
+    if (s.screen !== 'promo') return;
+    $('promoEyebrow').textContent = s.title || '';
+    const grid = $('promoGrid'), n = s.games.length;
+    const cols = Math.max(3, Math.ceil(Math.sqrt(n * 1.5))), rows = Math.max(1, Math.ceil(n / cols));
+    grid.style.setProperty('--cols', cols);
+    grid.style.setProperty('--name-size', `${Math.min(3.4, 13 / rows).toFixed(2)}vh`);
+    const sorted = s.games.map((g, i) => [g, i]).sort((a, b) => b[0].points - a[0].points || a[1] - b[1]).map(([g]) => g);
+    setHTML(grid, sorted.map((g, i) => `<li class="pick-tile is-open" style="--i:${i}"><span class="pick-tile__name">${esc(g.name)}</span></li>`).join(''));
+  }
+
   function renderPick(s) {
     const p = s.picker || {}, team = p.team === null || p.team === undefined ? null : s.teams[p.team];
     const why = {
@@ -1736,9 +1748,10 @@
     shownScreen = screen;
 
     document.querySelectorAll('.screen').forEach((el) => el.classList.toggle('is-active', el.dataset.screen === screen));
-    $('topbar').classList.toggle('is-hidden', ['title', 'pick', 'finale', 'quiz', 'guess', 'price', 'awards'].includes(screen));
+    $('topbar').classList.toggle('is-hidden', ['title', 'pick', 'promo', 'finale', 'quiz', 'guess', 'price', 'awards'].includes(screen));
 
     renderTitle(s);
+    renderPromo(s);
     renderBoard(s);
     renderGame(s);
     renderPause(s);

@@ -61,6 +61,7 @@
     renderWheel();
     renderSlots();
     renderHandicap();
+    renderPromo();
     renderCameos();
     renderQuiz();
     renderGuess();
@@ -156,6 +157,14 @@
     // Der Bildschirm blendet den Automaten nach ~10 s selbst aus und zeigt das Spiel mit Aufstellung
     if (sl && !state.wheel && (Date.now() / 1000 + offset) - sl.at < 10) $('wheelLive').textContent = 'Spielautomat läuft';
   }
+
+  // ---------- Werbe-Bildschirm (Sonstiges) ----------
+  function renderPromo() {
+    const on = state.screen === 'promo';
+    $('promoToggle').textContent = on ? 'Werbe-Bildschirm ausblenden (zurück zum Punktestand)' : '📣 Werbe-Bildschirm zeigen';
+    $('promoToggle').classList.toggle('is-on', on);
+  }
+  $('promoToggle').addEventListener('click', () => send('screen', { screen: state.screen === 'promo' ? 'scoreboard' : 'promo' }));
 
   // ---------- Handicaps ----------
   function renderHandicap() {

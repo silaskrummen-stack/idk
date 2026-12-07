@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class LanNightStore
 {
-    public const SCREENS = ['title', 'scoreboard', 'pick', 'game', 'pause', 'quiz', 'guess', 'price', 'awards', 'finale'];
+    public const SCREENS = ['title', 'scoreboard', 'pick', 'game', 'pause', 'quiz', 'guess', 'price', 'awards', 'finale', 'promo'];
     /** Spiele, deren Punkte aus einem eigenen Segment kommen (Quiz, Guess the Game, Guess the Price) */
     public const SEGMENTS = ['quiz', 'guess', 'price'];
     private const MAX_GAMES = 60;
