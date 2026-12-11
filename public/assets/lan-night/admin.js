@@ -92,6 +92,11 @@
       wrap.innerHTML = [0, 1].map((i) => `
         <div class="score" data-team="${i}">
           <div class="score__head"><span class="score__name"></span><span class="score__value"></span></div>
+        </div>`).join('');
+      // Punkte von Hand: eigene Karte ganz unten
+      $('manualPoints').innerHTML = [0, 1].map((i) => `
+        <div class="score" data-team="${i}">
+          <div class="score__head"><span class="score__name"></span></div>
           <div class="score__btns">
             <button class="lbtn" data-points="-1">−1</button>
             <button class="lbtn" data-points="1">+1</button>
@@ -105,22 +110,23 @@
           </form>
         </div>`).join('');
     }
-    wrap.querySelectorAll('.score').forEach((el) => {
+    document.querySelectorAll('#scores .score, #manualPoints .score').forEach((el) => {
       const i = Number(el.dataset.team), t = state.teams[i];
       el.style.setProperty('--c', t.color);
       el.querySelector('.score__name').textContent = t.name;
-      el.querySelector('.score__value').innerHTML = `${state.scores[i]}<small> / ${state.target ?? 40}</small>`;
+      const v = el.querySelector('.score__value');
+      if (v) v.innerHTML = `${state.scores[i]}<small> / ${state.target ?? 40}</small>`;
     });
   }
 
-  $('scores').addEventListener('click', (e) => {
+  $('manualPoints').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-points]');
     if (!btn) return;
     const team = Number(btn.closest('.score').dataset.team);
     send('points', { team, delta: Number(btn.dataset.points), reason: '' });
   });
 
-  $('scores').addEventListener('submit', async (e) => {
+  $('manualPoints').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target, team = Number(form.closest('.score').dataset.team);
     const ok = await send('points', { team, delta: Number(form.delta.value), reason: form.reason.value });
@@ -755,7 +761,12 @@
           : `<button class="lbtn" data-game="slots">🎰 Auslosen: ${perTeam} pro Team</button>`;
       }
       // ⚖️ Balance: Handicap-Band für die Vielspieler (Pool in der Karte „Handicaps“)
-      if (g.balance && g.status !== 'done') btns += '<button class="lbtn lbtn--balance" data-game="handicap">⚖️ Handicap drehen</button>';
+      if (g.balance && g.status !== 'done') {
+        btns += '<button class="lbtn lbtn--balance" data-game="handicap">⚖️ Handicap drehen</button>';
+        // Nach dem Drehen: großes Handicap wieder ausblenden (bleibt klein beim Spiel stehen)
+        const sp = state.handicap.spin;
+        if (sp && sp.gameId === g.id && !sp.hidden) btns += '<button class="lbtn lbtn--ghost" data-game="handicap-hide">🙈 Handicap ausblenden</button>';
+      }
       const open = openEdits.has(g.id);
       return `
         <li class="game is-${g.status}" data-id="${g.id}">
@@ -796,6 +807,7 @@
           </form>
         </li>`;
     }).join('') : '<p class="empty">Noch keine Spiele – unten hinzufügen.</p>';
+    filterGames();
   }
 
   $('games').addEventListener('click', (e) => {
@@ -809,6 +821,7 @@
       case 'wheel': send('wheel.spin', { fresh: $('wheelFresh').checked, game: id }); break;
       case 'slots': send('slots.spin', { id, fresh: $('wheelFresh').checked }); break;
       case 'handicap': send('handicap.spin', { game: id }); break;
+      case 'handicap-hide': send('handicap.hide'); break;
       case 'finish': {
         const r = b.dataset.result === 'draw' ? 'draw' : Number(b.dataset.result);
         const who = r === 'draw' ? 'Unentschieden' : `${state.teams[r].name} gewinnt`;
@@ -871,9 +884,30 @@
   let drag = null;
   const ids = () => [...$('games').querySelectorAll('.game')].map((li) => li.dataset.id);
 
+  // ---------- Spiel suchen ----------
+  // Blendet nur aus, was nicht passt (Groß/Klein und Akzente egal). Während der Suche kein Sortieren per ⠿.
+  const fold = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function filterGames() {
+    const q = fold($('gameSearch').value.trim());
+    const list = $('games');
+    let shown = 0;
+    list.querySelectorAll('.game').forEach((li) => {
+      const g = state.games.find((x) => x.id === li.dataset.id);
+      const hit = !q || fold(g?.name || '').includes(q);
+      li.hidden = !hit;
+      if (hit) shown++;
+    });
+    list.classList.toggle('is-filtered', !!q);
+    $('gameSearchEmpty').hidden = !q || shown > 0;
+  }
+  $('gameSearch').addEventListener('input', filterGames);
+  $('gameSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.target.value = ''; filterGames(); }
+  });
+
   $('games').addEventListener('pointerdown', (e) => {
     const handle = e.target.closest('.game__handle');
-    if (!handle || e.button > 0) return;
+    if (!handle || e.button > 0 || $('games').classList.contains('is-filtered')) return;
     e.preventDefault();
     const li = handle.closest('.game');
     handle.setPointerCapture(e.pointerId);

@@ -37,6 +37,7 @@ final class LanNightAwards
             'index' => -1,
             'shownAt' => null,      // wann der aktuelle Award auf den Bildschirm kam
             'revealed' => false,    // Gewinner des aktuellen Awards schon gezeigt?
+            'revealedAt' => null,   // wann der Gewinner kam – der Bildschirm startet das Award-Video daran (auch nach Neuladen)
             'votes' => [],
         ];
     }
@@ -82,6 +83,7 @@ final class LanNightAwards
                 $a['index']++;
                 $a['shownAt'] = microtime(true);
                 $a['revealed'] = false;
+                $a['revealedAt'] = null;
                 $s['screen'] = 'awards';
                 break;
 
@@ -93,6 +95,7 @@ final class LanNightAwards
                     throw new \InvalidArgumentException('Der Gewinner steht schon da');
                 }
                 $a['revealed'] = true;
+                $a['revealedAt'] = microtime(true);
                 $s['screen'] = 'awards';
                 break;
 
@@ -116,6 +119,7 @@ final class LanNightAwards
                 $a['index'] = -1;
                 $a['shownAt'] = null;
                 $a['revealed'] = false;
+                $a['revealedAt'] = null;
                 break;
 
             case 'awards.config':
@@ -194,6 +198,7 @@ final class LanNightAwards
             'voterCount' => count($a['votes']),
             'index' => $a['index'],
             'revealed' => $a['revealed'],
+            'revealAt' => $a['revealedAt'],
             'drumAt' => $a['shownAt'] ? $a['shownAt'] + self::DRUM_DELAY : null,
             'results' => $visible,
             'myBallot' => $voter !== null ? (object) ($a['votes'][$voter] ?? []) : null,

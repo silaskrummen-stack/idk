@@ -1086,3 +1086,17 @@
     display: grid;
     gap: 6px;
 }
+
+/* ----- Spiel suchen ----- */
+.game-search {
+    margin: 10px 0;
+}
+
+.game-search .linput {
+    width: 100%;
+}
+
+.games.is-filtered .game__handle {
+    opacity: 0.25;
+    cursor: default;
+}

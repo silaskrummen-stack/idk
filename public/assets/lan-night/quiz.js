@@ -136,7 +136,7 @@
 
     let text;
     if (canPick) {
-      text = pick ? 'Einloggen gilt fürs ganze Team und ist endgültig.' : 'Tippe auf eine Antwort. Ein Handy pro Team loggt ein – sprecht euch ab!';
+      text = pick ? 'Einloggen gilt fürs ganze Team und ist endgültig.' : 'Tippe auf eine Antwort. Nur EINER pro Team loggt ein – wer zuerst einloggt, entscheidet fürs ganze Team. Sprecht euch ab!';
     } else if (open) {
       text = ours !== null ? `Eingeloggt: <b>${LETTERS[ours]}</b> – warte auf das andere Team …` : 'Euer Team hat schon eingeloggt – warte auf das andere Team …';
     } else if (!revealed) {
@@ -271,7 +271,7 @@
 
     let text;
     if (canType) {
-      text = 'Ein Tipp pro Team – sprecht euch ab! Unter dem Feld siehst du, was genau eingeloggt wird.';
+      text = 'Nur EINER pro Team tippt – wer zuerst abschickt, entscheidet fürs ganze Team. Sprecht euch ab! Unter dem Feld siehst du, was genau eingeloggt wird.';
     } else if (p.phase === 'item') {
       text = mine !== null ? `Getippt: <b>${eur(mine)}</b> – warte auf das andere Team …` : 'Euer Team hat schon getippt – warte auf das andere Team …';
     } else if (p.phase === 'locked') {
@@ -357,7 +357,7 @@
 
     let text;
     if (canType) {
-      text = 'Ein Tipp pro Team und Bild – sprecht euch ab! Tippfehler sind nicht schlimm.';
+      text = 'Nur EINER pro Team tippt – wer zuerst abschickt, entscheidet fürs ganze Team. Sprecht euch ab! Tippfehler sind nicht schlimm.';
     } else if (g.phase === 'picture') {
       text = mine ? `Getippt: <b>„${esc(mine)}“</b> – warte auf das andere Team …` : 'Euer Team hat schon getippt – warte auf das andere Team …';
     } else if (g.phase === 'shown') {

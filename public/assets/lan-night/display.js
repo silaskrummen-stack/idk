@@ -26,7 +26,6 @@
     const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
     return '#' + [r1, g1, b1].map((v) => Math.round((v + o) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
   }
-  const YELLOW = beam('#FFCA22'), MINT = beam('#5BFEC4');   // für Konfetti
 
   // Farben als CSS-Variable mit RGB-Zwilling: --c und --c-rgb ("255, 202, 34"). Das CSS mischt mit rgba(var(--c-rgb), 0.5)
   // statt color-mix() – das können auch ältere Browser wie die auf LG-Fernsehern (webOS), die color-mix nicht kennen.
@@ -450,7 +449,7 @@
   }
 
   // ---------- Finale ----------
-  let revealTimer = null, confettiRunning = false;
+  let revealTimer = null;
   function renderFinale(s) {
     const el = document.querySelector('.screen--finale');
     const [a, b] = s.scores;
@@ -464,33 +463,6 @@
     // Gewinner sofort zeigen – Spannung gibt's hier keine mehr, den Stand kennt ohnehin jeder
     clearTimeout(revealTimer);
     el.classList.add('is-revealed');
-    if (!confettiRunning && winner !== null) confetti([s.teams[winner].color, YELLOW, MINT, '#ffffff']);
-  }
-
-  function confetti(colors) {
-    const cv = $('confetti'), ctx = cv.getContext('2d');
-    cv.width = innerWidth; cv.height = innerHeight;
-    const parts = Array.from({ length: 220 }, () => ({
-      x: Math.random() * cv.width, y: -Math.random() * cv.height,
-      w: 6 + Math.random() * 8, h: 10 + Math.random() * 10,
-      vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3,
-      r: Math.random() * Math.PI, vr: -0.15 + Math.random() * 0.3,
-      c: colors[Math.floor(Math.random() * colors.length)],
-    }));
-    confettiRunning = true;
-    const frame = () => {
-      if (state?.screen !== 'finale') { confettiRunning = false; ctx.clearRect(0, 0, cv.width, cv.height); return; }
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      parts.forEach((p) => {
-        p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        if (p.y > cv.height + 20) { p.y = -20; p.x = Math.random() * cv.width; }
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      });
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
   }
 
   // ---------- Glücksrad ----------
@@ -554,7 +526,6 @@
         else if (!col.classList.contains('is-done')) {
           col.classList.add('is-done');
           col.querySelector('.wheel-col__pick').textContent = w.members[t][w.picks[t]];
-          if (now() - w.at < dur + 2) burst(s.teams[t].color, overlay);
         }
       });
       if (running) requestAnimationFrame(frame);
@@ -686,7 +657,7 @@
     const awKey = s.screen === 'awards' && aw?.phase === 'reveal' ? String(aw.index) : null;
     if (awSeen !== undefined && awKey && awSeen === `${awKey}:0` && aw.revealed && live) {
       if (drumSnd) { fadeSfx(drumSnd, 0.04); drumSnd = null; drumKey = null; }
-      playSfx('fanfare');
+      if (!awardVideoFor(aw.categories[aw.index]?.title)) playSfx('fanfare');   // mit Video: dessen Ton statt Fanfare
     }
     awSeen = awKey ? `${awKey}:${aw.revealed ? 1 : 0}` : null;
 
@@ -741,9 +712,82 @@
   }
   setInterval(soundTick, 50);
 
+  // ---------- Award-Videos ----------
+  // Pro Kategorie ein Clip (Treffer über ein Stichwort im Titel). Bei der Enthüllung läuft er einmal komplett –
+  // leicht durchsichtig hinter dem Gewinner und mit Ton, statt der Fanfare. Die Lautstärke der Dateien ist schon
+  // angeglichen (alle -23 LUFS); volume hier ist die Feinjustierung pro Clip (0–1).
+  const AWARD_VIDEO_DIR = '/assets/lan-night/awards/';
+  const AWARD_VIDEOS = [
+    { match: /teamplayer|teamspieler/i, file: 'teamplayer.mp4', volume: 0.7 },
+    { match: /laut/i, file: 'lautester.mp4', volume: 0.7 },
+    { match: /unehrenhaft|ehrenlos/i, file: 'unehrenhaft.mp4', volume: 0.7 },
+    { match: /sweaty|tryhard/i, file: 'sweaty.mp4', volume: 0.7 },
+    { match: /throw/i, file: 'throw.mp4', volume: 0.7 },
+  ];
+  const awardVideoFor = (title) => AWARD_VIDEOS.find((v) => v.match.test(title || ''));
+  const awVidEls = {};
+  let awVid = null, awVidDone = null;   // läuft gerade {key, el} / schon komplett gelaufen (key)
+
+  // Alle Clips vorladen, sobald die Awards auf dem Bildschirm sind – dann startet die Enthüllung ohne Verzögerung
+  function awardVideoEl(file) {
+    if (!awVidEls[file]) {
+      const el = document.createElement('video');
+      el.className = 'award-video';
+      el.preload = 'auto';
+      el.playsInline = true;
+      el.src = AWARD_VIDEO_DIR + file;
+      document.querySelector('.screen--awards').appendChild(el);
+      awVidEls[file] = el;
+    }
+    return awVidEls[file];
+  }
+
+  function stopAwardVideo(fade = 0.6) {
+    if (!awVid) return;
+    const el = awVid.el, v0 = el.volume, t0 = performance.now();
+    awVid = null;
+    el.classList.remove('is-on');
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / (fade * 1000));
+      el.volume = v0 * (1 - k);
+      if (k < 1 && !el.classList.contains('is-on')) requestAnimationFrame(step);
+      else if (!el.classList.contains('is-on')) el.pause();
+    };
+    requestAnimationFrame(step);
+  }
+
+  function awardVideoTick() {
+    const s = state;
+    if (!s) return;
+    const aw = s.awards;
+    if (s.screen === 'awards' && aw) AWARD_VIDEOS.forEach((v) => awardVideoEl(v.file));
+    const on = s.screen === 'awards' && aw?.phase === 'reveal' && aw.revealed && aw.revealAt;
+    const key = on ? `${aw.index}@${aw.revealAt}` : null;
+    if (awVid && awVid.key !== key) stopAwardVideo();   // nächster Award / anderer Bildschirm
+    if (!key || awVid || awVidDone === key) return;
+
+    const v = awardVideoFor(aw.categories[aw.index]?.title);
+    if (!v) { awVidDone = key; return; }
+    const el = awardVideoEl(v.file);
+    const late = Math.max(0, now() - aw.revealAt);
+    // Nach Neuladen mitten im Clip an der richtigen Stelle weiter; längst vorbei → nicht nochmal
+    if (late > (el.duration || 30) - 0.3) { awVidDone = key; return; }
+
+    awVid = { key, el };
+    el.onended = () => { if (awVid?.el === el) { awVidDone = awVid.key; stopAwardVideo(); } };
+    try { el.currentTime = late > 0.3 ? late : 0; } catch (e) { /* Metadaten noch nicht da */ }
+    el.volume = v.volume;
+    el.muted = false;
+    el.classList.add('is-on');
+    const p = el.play();
+    // Browser verbietet Ton ohne vorherigen Klick → Video stumm zeigen und wenigstens die Fanfare spielen
+    if (p && p.catch) p.catch(() => { el.muted = true; el.play().catch(() => {}); playSfx('fanfare'); });
+  }
+  setInterval(awardVideoTick, 100);
+
   // ---------- Handicap: CS:GO-Kistenöffnung ----------
   // Der Server hat gezogen (Band, Treffer auf `stop`, Startzeit) – so landen alle Bildschirme gleich, auch nach Neuladen.
-  // Das Band bremst ab wie bei CS:GO, jede Karte unter der Linie tickt (schnell = höher), beim Einrasten Ding + Glocke + Konfetti.
+  // Das Band bremst ab wie bei CS:GO, jede Karte unter der Linie tickt (schnell = höher), beim Einrasten Ding + Glocke.
   const RARITY = ['#4b69ff', '#8847ff', '#d32ce6', '#eb4b4b', '#e4ae39', '#3fb5ff'];   // Seltenheitsfarben wie bei CS:GO
   const rarity = (i) => RARITY[i % RARITY.length];
   let caseId = null;
@@ -789,7 +833,6 @@
       playSfx('ding', { gain: 0.55, rate: Math.pow(2, 7 / 12) });
       playSfx('hit', { gain: 0.6 });
       playSfx('quizCorrect', { gain: 0.7 });
-      burst(rarity(sp.result.color), overlay);
     };
 
     const frame = () => {
@@ -921,7 +964,6 @@
         });
         if (!mc.m.classList.contains('is-done') && mc.reels.every((r) => now() >= r.stopAt)) {
           mc.m.classList.add('is-done');
-          if (now() - mc.reels[mc.reels.length - 1].stopAt < 1.5) burst(s.teams[mc.t].color, overlay);
         }
       });
       if (t > times[n - 1] && spinSound) { fadeSfx(spinSound, 0.4); spinSound = null; }
@@ -952,35 +994,6 @@
             style="fill:${text};font:700 ${font}px 'Chakra Petch',sans-serif">${esc(label)}</text>
         </g></g>`;
     }).join('') + `<circle r="${r}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>`;
-  }
-
-  // Kurzer Konfetti-Regen in ein beliebiges Element
-  function burst(color, host) {
-    const cv = document.createElement('canvas');
-    cv.className = 'confetti';
-    host.appendChild(cv);
-    const ctx = cv.getContext('2d');
-    cv.width = innerWidth; cv.height = innerHeight;
-    const colors = [color, YELLOW, MINT, '#ffffff'];
-    const parts = Array.from({ length: 110 }, () => ({
-      x: cv.width / 2, y: cv.height * 0.6,
-      vx: -9 + Math.random() * 18, vy: -6 - Math.random() * 12,
-      w: 6 + Math.random() * 7, h: 9 + Math.random() * 9, r: Math.random() * 6, vr: -0.2 + Math.random() * 0.4,
-      c: colors[Math.floor(Math.random() * colors.length)],
-    }));
-    const end = performance.now() + 3500;
-    const frame = (t) => {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      if (t > end) { cv.remove(); return; }
-      parts.forEach((p) => {
-        p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      });
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
   }
 
   // ---------- Overlays ----------
@@ -1232,6 +1245,7 @@
             <p class="eyebrow">Quiz-Runde</p>
             <h1 class="quiz-title">${esc(q.title)}</h1>
             ${q.rules ? `<p class="quiz-rules">${esc(q.rules)}</p>` : ''}
+            <p class="quiz-rules">Nur EINER pro Team gibt ab – wer zuerst abschickt, entscheidet fürs ganze Team, endgültig. Also erst absprechen!</p>
             <div class="quiz-meta">
               <span>${q.total} Fragen</span>
               <span>${q.seconds} Sekunden pro Frage</span>
@@ -1358,8 +1372,8 @@
           <div>
             <p class="eyebrow">Neue Runde</p>
             <h1 class="quiz-title">Guess the Game</h1>
-            <p class="quiz-rules">Ihr seht ein Bild aus einem Spiel – welches ist es? Pro Team tippt ein Handy den Namen ein.
-              Klappt es nicht, kommt das nächste Bild. Je früher ihr es erratet, desto mehr Ratepunkte.</p>
+            <p class="quiz-rules">Ihr seht ein Bild aus einem Spiel – welches ist es? Nur EINER pro Team tippt den Namen ein –
+              wer zuerst abschickt, entscheidet fürs ganze Team. Klappt es nicht, kommt das nächste Bild. Je früher ihr es erratet, desto mehr Ratepunkte.</p>
             <div class="quiz-meta">
               <span>${g.total} Spiele</span>
               <span>bis zu 5 Bilder pro Spiel</span>
@@ -1464,7 +1478,6 @@
   // Seil-Position = Vorsprung in Taps pro Spieler: (a − b) / (a + b), verstärkt (TUG_GAIN), höchstens ±TUG_SPAN vw zur Seite.
   // Bewegt wird nur per transform (macht die Grafikkarte), CSS glättet die Sprünge zwischen den Abfragen.
   const TUG_SPAN = 32, TUG_GAIN = 2.5;   // 25 % Vorsprung = Seil ganz drüben
-  let tugFx = null;   // Runde, für die das Sieger-Konfetti schon lief
 
   function tugShift(avg) {
     const [a, b] = avg || [0, 0];
@@ -1540,14 +1553,10 @@
     });
     $('tugRope').style.transform = `translateX(${tugShift(avg).toFixed(2)}vw)`;
 
-    // Runde entschieden → Siegerseite leuchtet, einmal Konfetti
+    // Runde entschieden → Siegerseite leuchtet
     const w = g.phase === 'result' ? g.lastWinner : null;
     $('tugZone0').classList.toggle('is-win', w === 0);
     $('tugZone1').classList.toggle('is-win', w === 1);
-    if (g.phase === 'result' && tugFx !== g.round && now() - (g.endsAt || 0) < 10) {
-      tugFx = g.round;
-      if (w !== 'draw') burst(s.teams[w].color, document.querySelector('.screen--tug'));
-    }
     renderTugTimer(s);
   }
 
@@ -1633,8 +1642,8 @@
           <div>
             <p class="eyebrow">Neue Runde</p>
             <h1 class="quiz-title">Guess the Price</h1>
-            <p class="quiz-rules">Was kostet das? Pro Team tippt ein Handy einen Preis ein – auch „430 Mio“ oder „7,4 Mrd“ geht.
-              Das Team, das näher dran ist, gewinnt die Runde.</p>
+            <p class="quiz-rules">Was kostet das? Nur EINER pro Team tippt den Preis ein – wer zuerst abschickt, entscheidet fürs ganze Team.
+              Auch „430 Mio“ oder „7,4 Mrd“ geht. Das Team, das näher dran ist, gewinnt die Runde.</p>
             <div class="quiz-meta">
               <span>${p.total} Gegenstände</span>
               <span>${p.seconds} Sekunden pro Runde</span>
@@ -1837,39 +1846,6 @@
           <p class="award__votes">${r.votes ? `mit ${r.votes} ${r.votes === 1 ? 'Stimme' : 'Stimmen'}` : ''}</p>`
         : '<p class="award__drum">Und der Award geht an …</p>'}
       </div>`);
-    if (r && el._confettiFor !== aw.index && r.winners.length) {
-      el._confettiFor = aw.index;
-      awardBurst(s.teams[teamOf(r.winners[0])]?.color || YELLOW);
-    }
-  }
-
-  // Kurzer Konfetti-Regen für einen Award (läuft ein paar Sekunden, eigene Leinwand)
-  function awardBurst(color) {
-    const cv = document.createElement('canvas');
-    cv.className = 'confetti';
-    document.querySelector('.screen--awards').appendChild(cv);
-    const ctx = cv.getContext('2d');
-    cv.width = innerWidth; cv.height = innerHeight;
-    const colors = [color, YELLOW, MINT, '#ffffff'];
-    const parts = Array.from({ length: 140 }, () => ({
-      x: cv.width / 2, y: cv.height * 0.55,
-      vx: -9 + Math.random() * 18, vy: -6 - Math.random() * 12,
-      w: 6 + Math.random() * 7, h: 9 + Math.random() * 9, r: Math.random() * 6, vr: -0.2 + Math.random() * 0.4,
-      c: colors[Math.floor(Math.random() * colors.length)],
-    }));
-    const end = performance.now() + 4000;
-    const frame = (t) => {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      if (t > end) { cv.remove(); return; }
-      parts.forEach((p) => {
-        p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      });
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
   }
 
   const PICK_HOLD_MS = 2800;

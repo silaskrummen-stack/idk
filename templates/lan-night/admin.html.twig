@@ -199,7 +199,11 @@
     <section class="card">
         <h2 class="card__title">Spiele <span class="card__hint">sortiert wie die Spielauswahl (nach Punkten) · bei gleichen Punkten am ⠿ ziehen</span></h2>
         <div class="picker" id="picker"></div>
+        <div class="game-search">
+            <input class="linput" id="gameSearch" type="search" placeholder="🔍 Spiel suchen …" autocomplete="off" aria-label="Spiel suchen">
+        </div>
         <ol class="games" id="games"></ol>
+        <p class="empty" id="gameSearchEmpty" hidden>Kein Spiel gefunden.</p>
 
         <details class="add">
             <summary class="lbtn lbtn--ghost">+ Spiel hinzufügen</summary>
@@ -343,6 +347,12 @@
 
     </div>
     </div>
+
+    {# ---------- Punkte von Hand (ganz unten) ---------- #}
+    <section class="card card--wide">
+        <h2 class="card__title">Punkte von Hand</h2>
+        <div class="scores" id="manualPoints"></div>
+    </section>
 </main>
 
 <script src="{{ lan_asset('admin.js') }}"></script>
