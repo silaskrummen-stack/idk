@@ -543,6 +543,18 @@
     font-size: 5vh;
 }
 
+/* Konfetti – nur noch beim Finale */
+.confetti {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
 /* ----- Spielauswahl ----- */
 .screen--pick {
     padding: 5vh 4vw 4vh;

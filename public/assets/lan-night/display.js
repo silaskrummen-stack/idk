@@ -449,7 +449,7 @@
   }
 
   // ---------- Finale ----------
-  let revealTimer = null;
+  let revealTimer = null, confettiRunning = false;
   function renderFinale(s) {
     const el = document.querySelector('.screen--finale');
     const [a, b] = s.scores;
@@ -463,6 +463,34 @@
     // Gewinner sofort zeigen – Spannung gibt's hier keine mehr, den Stand kennt ohnehin jeder
     clearTimeout(revealTimer);
     el.classList.add('is-revealed');
+    if (!confettiRunning && winner !== null) confetti([s.teams[winner].color, beam('#FFCA22'), beam('#5BFEC4'), '#ffffff']);
+  }
+
+  // Konfetti-Regen fürs Finale – läuft, solange das Finale auf dem Bildschirm ist
+  function confetti(colors) {
+    const cv = $('confetti'), ctx = cv.getContext('2d');
+    cv.width = innerWidth; cv.height = innerHeight;
+    const parts = Array.from({ length: 220 }, () => ({
+      x: Math.random() * cv.width, y: -Math.random() * cv.height,
+      w: 6 + Math.random() * 8, h: 10 + Math.random() * 10,
+      vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3,
+      r: Math.random() * Math.PI, vr: -0.15 + Math.random() * 0.3,
+      c: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    confettiRunning = true;
+    const frame = () => {
+      if (state?.screen !== 'finale') { confettiRunning = false; ctx.clearRect(0, 0, cv.width, cv.height); return; }
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      parts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        if (p.y > cv.height + 20) { p.y = -20; p.x = Math.random() * cv.width; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   }
 
   // ---------- Glücksrad ----------
