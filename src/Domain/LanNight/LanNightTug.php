@@ -13,15 +13,15 @@ namespace App\Domain\LanNight;
  *  - done:    Best-of: wer mehr Runden gewonnen hat, bekommt `points`, Gleichstand: beide die Hälfte.
  *
  * Die Taps liegen in einer eigenen kleinen Datei (LanNightStore::tugTaps), damit der große Spielstand nicht
- * 60-mal pro Sekunde neu geschrieben wird. Fair bleibt es über MAX_RATE: mehr als so viele Taps pro Sekunde
- * und Gerät zählen nicht (Auto-Klicker, Fünf-Finger-Trommeln, Maus-Tricks).
+ * 60-mal pro Sekunde neu geschrieben wird. MAX_RATE: mehr als so viele Taps pro Sekunde und Gerät zählen nicht.
+ * Steht bewusst hoch (1000) – praktisch kein Limit, damit schnelles Mehr-Finger-Tippen nicht abgeschnitten wird.
  */
 final class LanNightTug
 {
     public const GAME = 'tug';
     public const COUNTDOWN = 3;
     public const GRACE = 1.5;
-    public const MAX_RATE = 12;
+    public const MAX_RATE = 1000;
     public const BURST = 4;
     public const MAX_DEVICES = 80;
 
